@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack - Pelacak Gym, Rest Day, Tidur, Air &amp; Evaluasi</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Konfigurasi Tailwind: Tema Obsidian & Electric Lime -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#09090b',
+                        obsidianCard: '#141417',
+                        obsidianBorder: '#27272a',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Gaya CSS Terintegrasi (Tema Obsidian & Electric Lime) -->
+    <style>
+        html {
+            scroll-behavior: smooth;
+            color-scheme: dark;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+
+        /* Angka sejajar sempurna untuk jam real-time */
+        .realtime-clock {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Animasi halus untuk progress melingkar air */
+        .water-circle {
+            transition: stroke-dashoffset 0.5s ease-out;
+        }
+
+        /* Animasi transisi saat berpindah tab */
+        .tab-content {
+            animation: fadeInTab 0.25s ease-out;
+        }
+
+        @keyframes fadeInTab {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Custom Scrollbar Tema Obsidian & Electric Lime */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(24, 24, 27, 0.7);
+            border-radius: 9999px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(63, 63, 70, 0.85);
+            border-radius: 9999px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(163, 230, 53, 0.55);
+        }
+
+        /* Penyesuaian ikon kalender/jam input tema gelap */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.85);
+            cursor: pointer;
+        }
+
+        /* ==================== ANIMASI KARAKTER MINUM AIR ==================== */
+        #water-character-box .face-group,
+        #water-character-box .fx-group {
+            display: none;
+        }
+
+        #water-character-box.state-thirsty .face-thirsty,
+        #water-character-box.state-thirsty .fx-thirsty {
+            display: block;
+        }
+
+        #water-character-box.state-moderate .face-moderate {
+            display: block;
+        }
+
+        #water-character-box.state-almost .face-almost {
+            display: block;
+        }
+
+        #water-character-box.state-relieved .face-relieved,
+        #water-character-box.state-relieved .fx-relieved {
+            display: block;
+        }
+
+        #water-character-box.is-drinking .face-group,
+        #water-character-box.is-drinking .fx-thirsty {
+            display: none !important;
+        }
+
+        #water-character-box.is-drinking .face-drinking,
+        #water-character-box.is-drinking .fx-drinking {
+            display: block !important;
+        }
+
+        @keyframes sweatDrop {
+            0% { transform: translateY(0); opacity: 0; }
+            25% { opacity: 1; }
+            85% { opacity: 0.9; }
+            100% { transform: translateY(16px); opacity: 0; }
+        }
+
+        .anim-sweat {
+            animation: sweatDrop 1.7s ease-in infinite;
+        }
+
+        @keyframes heatWave {
+            0%, 100% { transform: translateY(0); opacity: 0.45; }
+            50% { transform: translateY(-4px); opacity: 0.95; }
+        }
+
+        .anim-heat {
+            animation: heatWave 1.8s ease-in-out infinite;
+        }
+
+        #water-character-box .arm-bottle {
+            transform-origin: 122px 104px;
+            transition: transform 0.35s ease;
+        }
+
+        @keyframes drinkBottleTilt {
+            0% { transform: rotate(0deg) translate(0, 0); }
+            25% { transform: rotate(-42deg) translate(-10px, -18px); }
+            70% { transform: rotate(-48deg) translate(-12px, -20px); }
+            100% { transform: rotate(0deg) translate(0, 0); }
+        }
+
+        #water-character-box.is-drinking .arm-bottle {
+            animation: drinkBottleTilt 1.25s ease-in-out;
+        }
+
+        @keyframes headDrinkTilt {
+            0%, 100% { transform: rotate(0deg); }
+            30%, 70% { transform: rotate(-7deg); }
+        }
+
+        #water-character-box .head-group {
+            transform-origin: 85px 92px;
+        }
+
+        #water-character-box.is-drinking .head-group {
+            animation: headDrinkTilt 1.25s ease-in-out;
+        }
+
+        @keyframes gulpDrop {
+            0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+            35% { opacity: 1; }
+            100% { transform: translate(-8px, 8px) scale(1.1); opacity: 0; }
+        }
+
+        .anim-gulp {
+            animation: gulpDrop 0.6s ease-in-out infinite;
+        }
+
+        @keyframes floatRelax {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+
+        #water-character-box.state-relieved .character-body {
+            animation: floatRelax 2.4s ease-in-out infinite;
+        }
+
+        @keyframes sparkleTwinkle {
+            0%, 100% { transform: scale(0.75); opacity: 0.4; }
+            50% { transform: scale(1.15); opacity: 1; }
+        }
+
+        .anim-sparkle {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: sparkleTwinkle 1.6s ease-in-out infinite;
+        }
+
+        /* ==================== ANIMASI REST DAY ==================== */
+        #rest-character-box .rest-scene {
+            display: none;
+        }
+
+        #rest-character-box.scene-walk .rest-scene-walk,
+        #rest-character-box.scene-stretch .rest-scene-stretch,
+        #rest-character-box.scene-cycle .rest-scene-cycle {
+            display: block;
+        }
+
+        @keyframes roadLoop {
+            from { transform: translateX(0); }
+            to { transform: translateX(-48px); }
+        }
+
+        @keyframes sceneryLoop {
+            from { transform: translateX(0); }
+            to { transform: translateX(-120px); }
+        }
+
+        @keyframes cloudLoop {
+            from { transform: translateX(0); }
+            to { transform: translateX(-240px); }
+        }
+
+        @keyframes windStreak {
+            0% { transform: translateX(30px); opacity: 0; }
+            25% { opacity: 0.75; }
+            85% { opacity: 0.75; }
+            100% { transform: translateX(-70px); opacity: 0; }
+        }
+
+        @keyframes spinWheel {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes walkBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2.5px); }
+        }
+
+        @keyframes swingLegFront {
+            0%, 100% { transform: rotate(20deg); }
+            50% { transform: rotate(-20deg); }
+        }
+
+        @keyframes swingLegBack {
+            0%, 100% { transform: rotate(-20deg); }
+            50% { transform: rotate(20deg); }
+        }
+
+        @keyframes swingArmFront {
+            0%, 100% { transform: rotate(-18deg); }
+            50% { transform: rotate(18deg); }
+        }
+
+        @keyframes swingArmBack {
+            0%, 100% { transform: rotate(18deg); }
+            50% { transform: rotate(-18deg); }
+        }
+
+        @keyframes stretchTorso {
+            0%, 100% { transform: rotate(0deg); }
+            30% { transform: rotate(-10deg); }
+            70% { transform: rotate(10deg); }
+        }
+
+        @keyframes stretchArmLeft {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-18deg); }
+        }
+
+        @keyframes stretchArmRight {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(18deg); }
+        }
+
+        @keyframes calmFloatUp {
+            0% { transform: translateY(10px) scale(0.8); opacity: 0; }
+            30% { opacity: 0.85; }
+            100% { transform: translateY(-26px) scale(1.1); opacity: 0; }
+        }
+
+        @keyframes bikeBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-1.5px); }
+        }
+
+        .walker-body { animation: walkBob 0.65s ease-in-out infinite; }
+        .walker-leg-front { transform-origin: 118px 80px; animation: swingLegFront 1.3s ease-in-out infinite; }
+        .walker-leg-back { transform-origin: 118px 80px; animation: swingLegBack 1.3s ease-in-out infinite; }
+        .walker-arm-front { transform-origin: 118px 57px; animation: swingArmFront 1.3s ease-in-out infinite; }
+        .walker-arm-back { transform-origin: 118px 57px; animation: swingArmBack 1.3s ease-in-out infinite; }
+        .anim-road-walk { animation: roadLoop 1.2s linear infinite; }
+        .anim-scenery-walk { animation: sceneryLoop 4.5s linear infinite; }
+        .anim-cloud-loop { animation: cloudLoop 14s linear infinite; }
+
+        .stretch-upper { transform-origin: 120px 88px; animation: stretchTorso 4.2s ease-in-out infinite; }
+        .stretch-arm-l { transform-origin: 112px 62px; animation: stretchArmLeft 4.2s ease-in-out infinite; }
+        .stretch-arm-r { transform-origin: 128px 62px; animation: stretchArmRight 4.2s ease-in-out infinite; }
+        .anim-calm-dot { animation: calmFloatUp 3s ease-out infinite; }
+
+        .anim-road-cycle { animation: roadLoop 0.45s linear infinite; }
+        .anim-scenery-cycle { animation: sceneryLoop 1.8s linear infinite; }
+        .anim-wheel { transform-box: fill-box; transform-origin: center; animation: spinWheel 0.7s linear infinite; }
+        .anim-crank { transform-origin: 118px 86px; animation: spinWheel 0.9s linear infinite; }
+        .anim-bike-body { animation: bikeBounce 0.45s ease-in-out infinite; }
+        .anim-wind { animation: windStreak 1.1s linear infinite; }
+
+        /* ==================== ANIMASI TIDUR ==================== */
+        @keyframes sleepBreath {
+            0%, 100% { transform: scaleY(1) translateY(0px); }
+            50% { transform: scaleY(1.06) translateY(-2px); }
+        }
+
+        @keyframes zzzFloat {
+            0% { transform: translate(0, 8px) scale(0.75); opacity: 0; }
+            30% { opacity: 0.95; }
+            100% { transform: translate(12px, -22px) scale(1.15); opacity: 0; }
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 0.3; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .sleep-blanket { transform-origin: 135px 84px; animation: sleepBreath 3.2s ease-in-out infinite; }
+        .anim-zzz { animation: zzzFloat 2.8s ease-out infinite; }
+        .anim-star { transform-box: fill-box; transform-origin: center; animation: starTwinkle 2.2s ease-in-out infinite; }
+
+        /* ==================== RADIAL CLOCK MENU (OBSIDIAN & ELECTRIC LIME) ==================== */
+        #radial-trigger-btn,
+        #radial-drag-handle {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #radial-trigger-wrapper.is-dragging {
+            opacity: 0.92;
+            filter: drop-shadow(0 12px 24px rgba(163, 230, 53, 0.35));
+        }
+
+        #radial-menu-overlay {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease-out;
+        }
+
+        #radial-menu-overlay.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #radial-wheel-container {
+            transform: scale(0.75);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #radial-menu-overlay.is-open #radial-wheel-container {
+            transform: scale(1);
+        }
+
+        .radial-item {
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .radial-item.is-selected {
+            transform: translate(-50%, -50%) scale(1.16) !important;
+            border-color: rgba(163, 230, 53, 0.9);
+            background-color: rgba(163, 230, 53, 0.2);
+            box-shadow: 0 0 22px rgba(163, 230, 53, 0.38);
+            color: #ffffff;
+        }
+
+        #radial-clock-hand {
+            transform-origin: 160px 160px;
+            transition: opacity 0.15s ease;
+        }
+
+        #radial-active-wedge {
+            transform-origin: 160px 160px;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-lime-400/30 selection:text-lime-200">
+
+    <!-- ==================== HEADER ATAS RINGKAS (DESKTOP & MOBILE) ==================== -->
+    <header class="sticky top-0 z-30 bg-zinc-900/90 backdrop-blur-md border-b border-zinc-800/80 px-4 sm:px-6 py-3">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <button type="button" onclick="switchTab('dashboard')" class="flex items-center gap-2.5 text-left group">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-lime-400 to-green-500 flex items-center justify-center shadow-lg shadow-lime-400/20 group-hover:scale-105 transition-transform">
+                    <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-lime-400 to-green-400 bg-clip-text text-transparent leading-tight">FitTrack</h1>
+                    <p class="text-[11px] text-zinc-400 hidden sm:block">Wellness &amp; Gym Log</p>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-2.5">
+                <span id="header-active-tab" class="px-3 py-1 rounded-full bg-lime-400/15 border border-lime-400/30 text-lime-300 text-xs font-semibold">
+                    Beranda
+                </span>
+                <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/20 transition-all">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-28 max-w-6xl mx-auto w-full">
+
+        <!-- ==================== TAB 1: BERANDA ==================== -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Beranda</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                    <!-- Kotak Tanggal -->
+                    <div class="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner">
+                        <svg class="w-4 h-4 text-lime-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span id="today-date-label" class="text-sm sm:text-base font-semibold text-white">Memuat tanggal...</span>
+                    </div>
+                    <!-- Jam Real-time -->
+                    <div class="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-lime-400"></span>
+                        </span>
+                        <span id="realtime-clock" class="realtime-clock text-base sm:text-lg font-bold text-white tracking-wider">--:--:--</span>
+                    </div>
+                    <button onclick="switchTab('weekly')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lime-400/15 hover:bg-lime-400/25 text-lime-300 border border-lime-400/30 text-sm font-semibold transition-all">
+                        <span>Lihat Evaluasi</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 Kartu Ringkasan Hari Ini -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Kartu Gym / Rest Day -->
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-lime-400/35 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Latihan Gym / Rest Day</span>
+                        <div class="w-9 h-9 rounded-xl bg-lime-400/15 text-lime-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11m-11 11h11M4 10v4m16-4v4M7 7v10m10-10v10"/></svg>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="dash-gym-count" class="text-3xl font-extrabold text-white">0 <span class="text-base font-normal text-zinc-400">gerakan</span></p>
+                        <p id="dash-gym-split" class="text-xs text-zinc-400 mt-1 truncate">Belum ada catatan latihan hari ini</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="switchTab('gym')" class="flex-1 py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-lime-300 transition-all">+ Catat Gym</button>
+                        <button onclick="switchTab('rest')" class="flex-1 py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-amber-400 transition-all">Rest Day</button>
+                    </div>
+                </div>
+
+                <!-- Kartu Jam Tidur -->
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-violet-400/35 transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Durasi Tidur</span>
+                        <div class="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="dash-sleep-hours" class="text-3xl font-extrabold text-white">0 <span class="text-base font-normal text-zinc-400">jam</span></p>
+                        <p id="dash-sleep-quality" class="text-xs text-zinc-400 mt-1">Belum ada catatan tidur hari ini</p>
+                    </div>
+                    <button onclick="switchTab('sleep')" class="w-full py-2 rounded-xl bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-violet-400 transition-all">+ Catat Tidur</button>
+                </div>
+
+                <!-- Kartu Minum Air -->
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-sky-400/35 transition-all sm:col-span-2 lg:col-span-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Konsumsi Air</span>
+                        <div class="w-9 h-9 rounded-xl bg-sky-400/15 text-sky-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-baseline justify-between">
+                            <p class="text-3xl font-extrabold text-white"><span id="dash-water-ml">0</span> <span class="text-sm font-normal text-zinc-400">/ <span id="dash-water-target">2500</span> ml</span></p>
+                            <span id="dash-water-pct" class="text-xs font-bold text-sky-400">0%</span>
+                        </div>
+                        <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+                            <div id="dash-water-bar" class="bg-gradient-to-r from-sky-400 to-lime-400 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="quickAddWater(250)" class="flex-1 py-2 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 text-xs font-semibold text-sky-300 transition-all">+250 ml</button>
+                        <button onclick="quickAddWater(500)" class="flex-1 py-2 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 text-xs font-semibold text-sky-300 transition-all">+500 ml</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aktivitas Terbaru -->
+            <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-white">Aktivitas Terbaru</h3>
+                    <span class="text-xs text-zinc-400">Menampilkan 5 catatan terakhir</span>
+                </div>
+                <div id="dash-recent-list" class="space-y-2.5">
+                    <!-- Diisi oleh JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: PROGRES GYM ==================== -->
+        <section id="tab-gym" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Progres Gym</h2>
+                <p class="text-sm text-zinc-400 mt-0.5">Catat split latihan, beban, set, dan repetisi untuk memantau progressive overload.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form Input Gym -->
+                <form id="gym-form" class="lg:col-span-5 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 space-y-4 h-fit">
+                    <h3 class="text-base font-semibold text-lime-400 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        Tambah Catatan Latihan
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Tanggal</label>
+                            <input type="date" id="gym-date" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Kategori / Split</label>
+                            <input type="text" id="gym-split" list="gym-split-suggestions" placeholder="Contoh: Push, Pull, Legs..." required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-lime-400">
+                            <datalist id="gym-split-suggestions"></datalist>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Nama Latihan</label>
+                        <input type="text" id="gym-exercise" placeholder="Contoh: Incline Dumbbell Press" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-lime-400">
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Beban (kg)</label>
+                            <input type="number" id="gym-weight" min="0" step="0.5" placeholder="20" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Set</label>
+                            <input type="number" id="gym-sets" min="1" placeholder="4" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Repetisi</label>
+                            <input type="number" id="gym-reps" min="1" placeholder="10" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-lime-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Catatan (Opsional)</label>
+                        <textarea id="gym-notes" rows="2" placeholder="Contoh: Set terakhir failure, form aman..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-lime-400 resize-none"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-lime-400 to-green-500 hover:from-lime-300 hover:to-green-400 text-zinc-950 font-bold text-sm shadow-lg shadow-lime-400/20 transition-all">
+                        Simpan Progres Gym
+                    </button>
+                </form>
+
+                <!-- Daftar Riwayat Gym -->
+                <div class="lg:col-span-7 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <h3 class="text-base font-semibold text-white">Riwayat Latihan</h3>
+                        <select id="gym-filter-split" onchange="renderGymList()" class="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-none focus:border-lime-400">
+                            <option value="ALL">Semua Kategori</option>
+                        </select>
+                    </div>
+                    <div id="gym-history-list" class="custom-scroll space-y-3 overflow-y-auto max-h-[540px] pr-1">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2B: REST DAY ==================== -->
+        <section id="tab-rest" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Catatan Rest Day</h2>
+                <p class="text-sm text-zinc-400 mt-0.5">Catat hari istirahat dan kegiatan pemulihan yang kamu lakukan agar tetap masuk ke dalam rekapan evaluasi.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form Input Rest Day -->
+                <form id="rest-form" class="lg:col-span-5 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 space-y-4 h-fit">
+                    <h3 class="text-base font-semibold text-amber-400 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Tambah Catatan Rest Day
+                    </h3>
+
+                    <!-- Animasi Rest Day Dinamis (Jalan Santai / Stretching / Bersepeda) -->
+                    <div id="rest-character-box" class="scene-walk w-full rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-zinc-950/90 p-3.5 text-center transition-all duration-300">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="rest-mood-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Jalan Santai</span>
+                            <span class="text-[11px] font-medium text-zinc-400">Active Recovery</span>
+                        </div>
+
+                        <!-- Pemilih Jenis Animasi Kegiatan -->
+                        <div class="grid grid-cols-3 gap-1.5 mb-2.5 p-1 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
+                            <button type="button" onclick="selectRestActivityPreset('walk')" data-rest-preset="walk" class="rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-all">Jalan Santai</button>
+                            <button type="button" onclick="selectRestActivityPreset('stretch')" data-rest-preset="stretch" class="rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition-all">Stretching</button>
+                            <button type="button" onclick="selectRestActivityPreset('cycle')" data-rest-preset="cycle" class="rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition-all">Bersepeda</button>
+                        </div>
+
+                        <div class="flex justify-center overflow-hidden rounded-xl">
+                            <!-- 1. SCENE JALAN SANTAI -->
+                            <svg class="rest-scene rest-scene-walk w-full max-w-[240px] h-28" viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="198" cy="26" r="14" fill="rgba(251, 191, 36, 0.2)" />
+                                <circle cx="198" cy="26" r="9" fill="#fbbf24" />
+
+                                <g class="anim-cloud-loop" opacity="0.55">
+                                    <path d="M36 30 H62 A8 8 0 0 0 62 16 A11 11 0 0 0 41 14 A8 8 0 0 0 36 30 Z" fill="#a1a1aa" />
+                                    <path d="M148 24 H168 A6 6 0 0 0 168 14 A8 8 0 0 0 153 13 A6 6 0 0 0 148 24 Z" fill="#71717a" />
+                                    <path d="M276 30 H302 A8 8 0 0 0 302 16 A11 11 0 0 0 281 14 A8 8 0 0 0 276 30 Z" fill="#a1a1aa" />
+                                    <path d="M388 24 H408 A6 6 0 0 0 408 14 A8 8 0 0 0 393 13 A6 6 0 0 0 388 24 Z" fill="#71717a" />
+                                </g>
+
+                                <g class="anim-scenery-walk" opacity="0.4">
+                                    <circle cx="30" cy="95" r="10" fill="#84cc16" />
+                                    <circle cx="42" cy="97" r="7" fill="#65a30d" />
+                                    <circle cx="150" cy="95" r="10" fill="#84cc16" />
+                                    <circle cx="162" cy="97" r="7" fill="#65a30d" />
+                                    <circle cx="270" cy="95" r="10" fill="#84cc16" />
+                                    <circle cx="282" cy="97" r="7" fill="#65a30d" />
+                                </g>
+
+                                <line x1="0" y1="104" x2="240" y2="104" stroke="#3f3f46" stroke-width="3" />
+                                <g class="anim-road-walk">
+                                    <line x1="0" y1="111" x2="22" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="48" y1="111" x2="70" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="96" y1="111" x2="118" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="144" y1="111" x2="166" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="192" y1="111" x2="214" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="240" y1="111" x2="262" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                </g>
+
+                                <ellipse cx="118" cy="105" rx="18" ry="3.5" fill="rgba(9, 9, 11, 0.75)" />
+
+                                <g class="walker-body">
+                                    <g class="walker-arm-back">
+                                        <path d="M118 57 L110 77" stroke="#d9a582" stroke-width="6" stroke-linecap="round" />
+                                    </g>
+                                    <g class="walker-leg-back">
+                                        <path d="M118 80 L113 100" stroke="#27272a" stroke-width="7" stroke-linecap="round" />
+                                        <path d="M111 101 H121" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" />
+                                    </g>
+                                    <g class="walker-leg-front">
+                                        <path d="M118 80 L124 100" stroke="#3f3f46" stroke-width="7" stroke-linecap="round" />
+                                        <path d="M122 101 H132" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round" />
+                                    </g>
+                                    <rect x="109" y="51" width="18" height="31" rx="8" fill="#f59e0b" />
+                                    <circle cx="119" cy="37" r="12" fill="#f6cfb0" />
+                                    <path d="M107 35 C107 24 128 23 130 33 H107 Z" fill="#18181b" />
+                                    <path d="M124 32 L135 33" stroke="#18181b" stroke-width="3" stroke-linecap="round" />
+                                    <circle cx="124" cy="37" r="1.6" fill="#18181b" />
+                                    <path d="M122 42 Q125 45 128 42" stroke="#18181b" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                                    <g class="walker-arm-front">
+                                        <path d="M118 57 L126 77" stroke="#f3c6a5" stroke-width="6" stroke-linecap="round" />
+                                    </g>
+                                </g>
+                            </svg>
+
+                            <!-- 2. SCENE STRETCHING -->
+                            <svg class="rest-scene rest-scene-stretch w-full max-w-[240px] h-28" viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="120" cy="64" r="46" fill="rgba(163, 230, 53, 0.12)" />
+
+                                <circle class="anim-calm-dot" cx="72" cy="78" r="2.5" fill="#a3e635" />
+                                <circle class="anim-calm-dot" cx="168" cy="74" r="2.2" fill="#4ade80" style="animation-delay: 1s;" />
+                                <circle class="anim-calm-dot" cx="92" cy="62" r="2" fill="#bef264" style="animation-delay: 1.9s;" />
+                                <circle class="anim-calm-dot" cx="152" cy="66" r="2.4" fill="#a3e635" style="animation-delay: 0.5s;" />
+
+                                <rect x="54" y="98" width="132" height="10" rx="5" fill="#3f6212" />
+                                <rect x="58" y="96" width="124" height="6" rx="3" fill="#84cc16" />
+
+                                <path d="M98 96 Q110 86 122 95" stroke="#27272a" stroke-width="9" stroke-linecap="round" fill="none" />
+                                <path d="M142 96 Q130 86 118 95" stroke="#3f3f46" stroke-width="9" stroke-linecap="round" fill="none" />
+
+                                <g class="stretch-upper">
+                                    <g class="stretch-arm-l">
+                                        <path d="M112 63 Q96 42 106 24" stroke="#f3c6a5" stroke-width="6.5" stroke-linecap="round" fill="none" />
+                                    </g>
+                                    <g class="stretch-arm-r">
+                                        <path d="M128 63 Q144 42 134 24" stroke="#f3c6a5" stroke-width="6.5" stroke-linecap="round" fill="none" />
+                                    </g>
+                                    <rect x="109" y="57" width="22" height="33" rx="9" fill="#84cc16" />
+                                    <circle cx="120" cy="43" r="12" fill="#f6cfb0" />
+                                    <path d="M108 42 C108 30 132 30 132 42 C127 36 113 36 108 42 Z" fill="#18181b" />
+                                    <path d="M114 43 Q116.5 41 119 43" stroke="#18181b" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                                    <path d="M121 43 Q123.5 41 126 43" stroke="#18181b" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                                    <path d="M117 48 Q120 51 123 48" stroke="#18181b" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                                </g>
+                            </svg>
+
+                            <!-- 3. SCENE BERSEPEDA -->
+                            <svg class="rest-scene rest-scene-cycle w-full max-w-[240px] h-28" viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <line class="anim-wind" x1="175" y1="30" x2="205" y2="30" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+                                <line class="anim-wind" x1="185" y1="48" x2="218" y2="48" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round" style="animation-delay: 0.4s;" />
+                                <line class="anim-wind" x1="165" y1="68" x2="195" y2="68" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" style="animation-delay: 0.75s;" />
+
+                                <g class="anim-scenery-cycle" opacity="0.35">
+                                    <circle cx="30" cy="95" r="9" fill="#0ea5e9" />
+                                    <circle cx="42" cy="97" r="6" fill="#0284c7" />
+                                    <circle cx="150" cy="95" r="9" fill="#0ea5e9" />
+                                    <circle cx="162" cy="97" r="6" fill="#0284c7" />
+                                    <circle cx="270" cy="95" r="9" fill="#0ea5e9" />
+                                    <circle cx="282" cy="97" r="6" fill="#0284c7" />
+                                </g>
+
+                                <line x1="0" y1="104" x2="240" y2="104" stroke="#3f3f46" stroke-width="3" />
+                                <g class="anim-road-cycle">
+                                    <line x1="0" y1="111" x2="24" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="48" y1="111" x2="72" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="96" y1="111" x2="120" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="144" y1="111" x2="168" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="192" y1="111" x2="216" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                    <line x1="240" y1="111" x2="264" y2="111" stroke="#52525b" stroke-width="2.5" stroke-linecap="round" />
+                                </g>
+
+                                <g class="anim-bike-body">
+                                    <g class="anim-wheel">
+                                        <circle cx="88" cy="87" r="15" stroke="#a1a1aa" stroke-width="3.5" fill="none" />
+                                        <line x1="88" y1="72" x2="88" y2="102" stroke="#52525b" stroke-width="1.5" />
+                                        <line x1="73" y1="87" x2="103" y2="87" stroke="#52525b" stroke-width="1.5" />
+                                        <line x1="77.5" y1="76.5" x2="98.5" y2="97.5" stroke="#52525b" stroke-width="1.2" />
+                                        <line x1="98.5" y1="76.5" x2="77.5" y2="97.5" stroke="#52525b" stroke-width="1.2" />
+                                        <circle cx="88" cy="87" r="3" fill="#38bdf8" />
+                                    </g>
+
+                                    <g class="anim-wheel">
+                                        <circle cx="152" cy="87" r="15" stroke="#a1a1aa" stroke-width="3.5" fill="none" />
+                                        <line x1="152" y1="72" x2="152" y2="102" stroke="#52525b" stroke-width="1.5" />
+                                        <line x1="137" y1="87" x2="167" y2="87" stroke="#52525b" stroke-width="1.5" />
+                                        <line x1="141.5" y1="76.5" x2="162.5" y2="97.5" stroke="#52525b" stroke-width="1.2" />
+                                        <line x1="162.5" y1="76.5" x2="141.5" y2="97.5" stroke="#52525b" stroke-width="1.2" />
+                                        <circle cx="152" cy="87" r="3" fill="#38bdf8" />
+                                    </g>
+
+                                    <path d="M88 87 L118 86 L142 62 L106 62 Z" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" fill="none" />
+                                    <line x1="152" y1="87" x2="139" y2="54" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+                                    <line x1="134" y1="54" x2="146" y2="54" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round" />
+                                    <line x1="100" y1="62" x2="112" y2="62" stroke="#18181b" stroke-width="4" stroke-linecap="round" />
+
+                                    <g class="anim-crank">
+                                        <line x1="118" y1="86" x2="118" y2="96" stroke="#d4d4d8" stroke-width="2.5" stroke-linecap="round" />
+                                        <line x1="118" y1="86" x2="118" y2="76" stroke="#71717a" stroke-width="2.5" stroke-linecap="round" />
+                                        <circle cx="118" cy="96" r="3" fill="#a3e635" />
+                                        <circle cx="118" cy="76" r="2.5" fill="#a1a1aa" />
+                                    </g>
+                                    <circle cx="118" cy="86" r="4" fill="#0284c7" />
+
+                                    <path d="M107 62 L122 74 L118 86" stroke="#27272a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                                    <path d="M106 61 L122 42" stroke="#0ea5e9" stroke-width="13" stroke-linecap="round" />
+                                    <path d="M122 45 L139 54" stroke="#f3c6a5" stroke-width="5.5" stroke-linecap="round" />
+                                    <circle cx="131" cy="31" r="10.5" fill="#f6cfb0" />
+                                    <path d="M120 30 C121 19 140 19 143 29 H120 Z" fill="#38bdf8" />
+                                    <circle cx="136" cy="32" r="1.5" fill="#18181b" />
+                                    <path d="M134 36 Q137 38 139 36" stroke="#18181b" stroke-width="1.5" stroke-linecap="round" fill="none" />
+                                </g>
+                            </svg>
+                        </div>
+                        <p id="rest-mood-text" class="text-xs font-medium text-amber-200 mt-1">Jalan santai &amp; pemulihan aktif bikin otot pulih lebih cepat!</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Tanggal Rest Day</label>
+                        <input type="date" id="rest-date" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Kegiatan Selama Rest Day</label>
+                        <input type="text" id="rest-activity" oninput="detectRestSceneFromInput(this.value)" placeholder="Contoh: Jalan santai 30 menit, Stretching, atau Bersepeda..." required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Catatan Kondisi Tubuh (Opsional)</label>
+                        <textarea id="rest-notes" rows="3" placeholder="Contoh: Otot kaki masih pegal setelah leg day, fokus istirahat penuh..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500 resize-none"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-zinc-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition-all">
+                        Simpan Rest Day
+                    </button>
+                </form>
+
+                <!-- Riwayat Rest Day -->
+                <div class="lg:col-span-7 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <h3 class="text-base font-semibold text-white mb-4">Riwayat Rest Day</h3>
+                    <div id="rest-history-list" class="custom-scroll space-y-3 overflow-y-auto max-h-[500px] pr-1">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: JAM TIDUR ==================== -->
+        <section id="tab-sleep" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Pelacak Jam Tidur</h2>
+                <p class="text-sm text-zinc-400 mt-0.5">Pemulihan otot terjadi saat tidur. Usahakan minimal 7-8 jam per malam.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Form Input Tidur -->
+                <form id="sleep-form" class="lg:col-span-5 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 space-y-4 h-fit">
+                    <h3 class="text-base font-semibold text-violet-400 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                        Catat Jam Tidur
+                    </h3>
+
+                    <!-- Animasi Orang Tidur -->
+                    <div id="sleep-character-box" class="w-full rounded-2xl border border-violet-500/30 bg-gradient-to-b from-violet-500/15 to-zinc-950/90 p-3.5 text-center transition-all duration-300">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span id="sleep-mood-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30">Tidur Ideal</span>
+                            <span class="text-[11px] font-medium text-zinc-400">Mode Istirahat</span>
+                        </div>
+                        <div class="flex justify-center overflow-hidden rounded-xl">
+                            <svg class="w-full max-w-[230px] h-28" viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M44 20 A12 12 0 1 0 58 34 A9.5 9.5 0 1 1 44 20 Z" fill="#fde047" />
+                                <circle class="anim-star" cx="84" cy="24" r="2" fill="#ede9fe" />
+                                <circle class="anim-star" cx="188" cy="22" r="2.2" fill="#ddd6fe" style="animation-delay: 0.6s;" />
+                                <circle class="anim-star" cx="206" cy="40" r="1.6" fill="#fde047" style="animation-delay: 1.1s;" />
+                                <circle class="anim-star" cx="26" cy="48" r="1.6" fill="#c4b5fd" style="animation-delay: 0.3s;" />
+
+                                <g fill="#c4b5fd" font-family="Inter, sans-serif" font-weight="700">
+                                    <text class="anim-zzz" x="116" y="56" font-size="11">z</text>
+                                    <text class="anim-zzz" x="128" y="44" font-size="14" style="animation-delay: 0.9s;">Z</text>
+                                    <text class="anim-zzz" x="142" y="34" font-size="16" style="animation-delay: 1.8s;">Z</text>
+                                </g>
+
+                                <rect x="34" y="64" width="8" height="44" rx="3" fill="#3f3f46" />
+                                <rect x="200" y="76" width="7" height="32" rx="3" fill="#3f3f46" />
+                                <rect x="40" y="88" width="162" height="12" rx="4" fill="#27272a" />
+                                <rect x="42" y="80" width="158" height="10" rx="4" fill="#e4e4e7" />
+
+                                <rect x="44" y="70" width="38" height="14" rx="7" fill="#fafafa" />
+
+                                <circle cx="72" cy="70" r="12.5" fill="#f6cfb0" />
+                                <path d="M60 68 C60 56 79 55 83 64 C77 61 68 62 60 68 Z" fill="#18181b" />
+                                <path d="M70 71 Q73 74 76 71" stroke="#18181b" stroke-width="2" stroke-linecap="round" fill="none" />
+                                <path d="M77 75 Q79 77 81 75" stroke="#18181b" stroke-width="1.6" stroke-linecap="round" fill="none" />
+
+                                <g class="sleep-blanket">
+                                    <path d="M84 82 C92 61 132 58 158 64 C178 68 194 74 198 84 H84 Z" fill="#7c3aed" />
+                                    <path d="M84 82 C89 67 98 64 106 64 L102 84 H84 Z" fill="#8b5cf6" />
+                                    <path d="M120 71 Q136 74 150 72" stroke="#5b21b6" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.7" />
+                                </g>
+                            </svg>
+                        </div>
+                        <p id="sleep-mood-text" class="text-xs font-medium text-violet-200 mt-1">Durasi tidur optimal untuk pemulihan otot &amp; energi besok!</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Tanggal (Hari Bangun)</label>
+                        <input type="date" id="sleep-date" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-400">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Jam Mulai Tidur</label>
+                            <input type="time" id="sleep-start" value="23:00" required oninput="updateSleepDurationPreview()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Jam Bangun</label>
+                            <input type="time" id="sleep-end" value="06:30" required oninput="updateSleepDurationPreview()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-400">
+                        </div>
+                    </div>
+
+                    <div class="bg-violet-500/10 border border-violet-500/20 rounded-xl p-3 flex items-center justify-between">
+                        <span class="text-xs text-violet-300">Estimasi Durasi Tidur:</span>
+                        <span id="sleep-duration-preview" class="text-sm font-bold text-violet-400">7.5 jam</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Kualitas Tidur</label>
+                        <select id="sleep-quality" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-400">
+                            <option value="Sangat Baik">Sangat Baik (Segar &amp; Nyenyak)</option>
+                            <option value="Baik" selected>Baik</option>
+                            <option value="Cukup">Cukup</option>
+                            <option value="Kurang">Kurang (Sering Terbangun / Lelah)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-400 hover:to-purple-400 text-white font-semibold text-sm shadow-lg shadow-violet-500/20 transition-all">
+                        Simpan Catatan Tidur
+                    </button>
+                </form>
+
+                <!-- Riwayat Tidur -->
+                <div class="lg:col-span-7 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <h3 class="text-base font-semibold text-white mb-4">Riwayat Tidur</h3>
+                    <div id="sleep-history-list" class="custom-scroll space-y-3 overflow-y-auto max-h-[500px] pr-1">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: MINUM AIR ==================== -->
+        <section id="tab-water" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Pelacak Minum Air</h2>
+                    <p class="text-sm text-zinc-400 mt-0.5">Jaga hidrasi tubuh agar performa latihan dan metabolisme tetap optimal.</p>
+                </div>
+                <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 self-start sm:self-auto">
+                    <label class="text-xs text-zinc-400">Target (ml):</label>
+                    <input type="number" id="water-target-input" min="500" step="100" value="2500" class="w-20 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-sky-400 font-bold text-center focus:outline-none focus:border-sky-400">
+                    <button onclick="saveWaterTarget()" class="px-2.5 py-1 rounded-lg bg-sky-400/20 hover:bg-sky-400/30 text-sky-300 text-xs font-semibold transition-all">Simpan</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-6 flex flex-col items-center text-center space-y-5">
+                    <div class="w-full flex items-center justify-between bg-zinc-950/80 border border-zinc-800 rounded-xl px-3 py-2">
+                        <span class="text-xs text-zinc-400">Tanggal Tracker:</span>
+                        <input type="date" id="water-date" onchange="renderWaterSection()" class="bg-transparent text-xs font-semibold text-white focus:outline-none">
+                    </div>
+
+                    <!-- Animasi Karakter Orang Minum Air -->
+                    <div id="water-character-box" class="state-thirsty w-full rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-zinc-950/90 p-4 transition-all duration-500">
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="water-mood-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Haus</span>
+                            <span id="water-stage-pct" class="text-xs font-semibold text-zinc-400">0% dari target</span>
+                        </div>
+
+                        <div class="flex justify-center">
+                            <svg class="w-44 h-36 overflow-visible" viewBox="0 0 180 145" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle id="water-char-aura" cx="88" cy="74" r="56" fill="rgba(245, 158, 11, 0.12)" class="transition-all duration-500" />
+
+                                <g class="character-body">
+                                    <path d="M46 140 C48 112 64 102 85 102 C106 102 122 112 124 140 Z" fill="#0ea5e9" />
+                                    <path d="M72 103 L85 114 L98 103" fill="#0284c7" />
+                                    <rect x="78" y="90" width="14" height="16" rx="6" fill="#f3c6a5" />
+
+                                    <g class="head-group">
+                                        <circle cx="57" cy="68" r="6" fill="#e8b48e" />
+                                        <circle cx="113" cy="68" r="6" fill="#e8b48e" />
+                                        <rect x="59" y="38" width="52" height="56" rx="26" fill="#f6cfb0" />
+                                        <path d="M58 58 C57 34 72 26 88 26 C105 26 115 36 113 58 C108 46 98 42 85 43 C73 44 64 48 58 58 Z" fill="#18181b" />
+
+                                        <g class="face-group face-thirsty">
+                                            <path d="M68 63 L77 65" stroke="#18181b" stroke-width="2.6" stroke-linecap="round" />
+                                            <path d="M102 63 L93 65" stroke="#18181b" stroke-width="2.6" stroke-linecap="round" />
+                                            <circle cx="73" cy="68" r="2.2" fill="#18181b" />
+                                            <circle cx="97" cy="68" r="2.2" fill="#18181b" />
+                                            <ellipse cx="85" cy="81" rx="7" ry="5.5" fill="#7f1d1d" />
+                                            <path d="M81 83 Q85 90 89 83 Z" fill="#fb7185" />
+                                            <circle cx="67" cy="75" r="4" fill="#fb7185" opacity="0.35" />
+                                            <circle cx="103" cy="75" r="4" fill="#fb7185" opacity="0.35" />
+                                        </g>
+
+                                        <g class="face-group face-moderate">
+                                            <circle cx="74" cy="66" r="3" fill="#18181b" />
+                                            <circle cx="96" cy="66" r="3" fill="#18181b" />
+                                            <circle cx="75" cy="65" r="1" fill="#ffffff" />
+                                            <circle cx="97" cy="65" r="1" fill="#ffffff" />
+                                            <path d="M78 80 Q85 84 92 80" stroke="#18181b" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                                        </g>
+
+                                        <g class="face-group face-almost">
+                                            <circle cx="74" cy="65" r="3.2" fill="#18181b" />
+                                            <circle cx="96" cy="65" r="3.2" fill="#18181b" />
+                                            <circle cx="75" cy="64" r="1.2" fill="#ffffff" />
+                                            <circle cx="97" cy="64" r="1.2" fill="#ffffff" />
+                                            <path d="M76 78 Q85 87 94 78" stroke="#18181b" stroke-width="2.6" stroke-linecap="round" fill="none" />
+                                            <circle cx="68" cy="74" r="3.5" fill="#f472b6" opacity="0.25" />
+                                            <circle cx="102" cy="74" r="3.5" fill="#f472b6" opacity="0.25" />
+                                        </g>
+
+                                        <g class="face-group face-relieved">
+                                            <path d="M69 67 Q74 61 79 67" stroke="#18181b" stroke-width="2.8" stroke-linecap="round" fill="none" />
+                                            <path d="M91 67 Q96 61 101 67" stroke="#18181b" stroke-width="2.8" stroke-linecap="round" fill="none" />
+                                            <path d="M75 77 Q85 89 95 77 Z" fill="#ffffff" stroke="#18181b" stroke-width="2" stroke-linejoin="round" />
+                                            <circle cx="67" cy="74" r="4" fill="#a3e635" opacity="0.35" />
+                                            <circle cx="103" cy="74" r="4" fill="#a3e635" opacity="0.35" />
+                                        </g>
+
+                                        <g class="face-group face-drinking">
+                                            <path d="M70 65 Q74 62 78 65" stroke="#18181b" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                                            <path d="M92 65 Q96 62 100 65" stroke="#18181b" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                                            <circle cx="88" cy="80" r="4.5" fill="#7f1d1d" />
+                                        </g>
+                                    </g>
+
+                                    <g class="arm-bottle">
+                                        <path d="M116 116 Q128 118 131 104" stroke="#f3c6a5" stroke-width="11" stroke-linecap="round" fill="none" />
+                                        <g transform="translate(122, 68)">
+                                            <rect x="6" y="0" width="8" height="5" rx="1.5" fill="#38bdf8" />
+                                            <rect x="3" y="5" width="14" height="34" rx="4" fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" stroke-width="2" />
+                                            <rect id="bottle-water-fill" x="5" y="15" width="10" height="22" rx="2" fill="#38bdf8" />
+                                            <line x1="7" y1="9" x2="7" y2="32" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.55" />
+                                        </g>
+                                        <circle cx="131" cy="96" r="5.5" fill="#f3c6a5" />
+                                    </g>
+                                </g>
+
+                                <g class="fx-group fx-thirsty">
+                                    <path class="anim-sweat" d="M107 47 C107 47 111 53 111 55.5 A4 4 0 1 1 103 55.5 C103 53 107 47 107 47 Z" fill="#38bdf8" />
+                                    <path class="anim-heat" d="M36 48 Q40 42 36 36 Q32 30 36 24" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" fill="none" />
+                                    <path class="anim-heat" d="M45 52 Q49 46 45 40 Q41 34 45 28" stroke="#f97316" stroke-width="2" stroke-linecap="round" fill="none" style="animation-delay: 0.4s;" />
+                                </g>
+
+                                <g class="fx-group fx-drinking">
+                                    <circle class="anim-gulp" cx="102" cy="74" r="3" fill="#38bdf8" />
+                                    <circle class="anim-gulp" cx="108" cy="69" r="2.2" fill="#a3e635" style="animation-delay: 0.25s;" />
+                                </g>
+
+                                <g class="fx-group fx-relieved">
+                                    <path class="anim-sparkle" d="M38 38 L40 44 L46 46 L40 48 L38 54 L36 48 L30 46 L36 44 Z" fill="#a3e635" />
+                                    <path class="anim-sparkle" d="M138 30 L139.5 34.5 L144 36 L139.5 37.5 L138 42 L136.5 37.5 L132 36 L136.5 34.5 Z" fill="#38bdf8" style="animation-delay: 0.5s;" />
+                                    <circle class="anim-sparkle" cx="46" cy="78" r="3" fill="#38bdf8" style="animation-delay: 0.8s;" />
+                                    <circle class="anim-sparkle" cx="145" cy="60" r="2.5" fill="#a3e635" style="animation-delay: 0.3s;" />
+                                </g>
+                            </svg>
+                        </div>
+
+                        <p id="water-mood-text" class="text-xs font-medium text-amber-200 mt-1">Haus banget! Yuk mulai minum air hari ini.</p>
+                    </div>
+
+                    <!-- SVG Circular Progress -->
+                    <div class="relative w-48 h-48 flex items-center justify-center">
+                        <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="52" fill="none" stroke="#27272a" stroke-width="10" />
+                            <circle id="water-circle-progress" cx="60" cy="60" r="52" fill="none" stroke="url(#waterGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="326.72" class="water-circle" />
+                            <defs>
+                                <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#38bdf8" />
+                                    <stop offset="100%" stop-color="#a3e635" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="water-current-ml" class="text-3xl font-extrabold text-white">0</span>
+                            <span class="text-xs text-zinc-400">/ <span id="water-target-label">2500</span> ml</span>
+                            <span id="water-percent-label" class="mt-1 px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-400 text-xs font-bold">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Cepat -->
+                    <div class="w-full grid grid-cols-2 gap-3">
+                        <button onclick="addWaterForSelectedDate(250)" class="py-2.5 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 text-sky-300 font-semibold text-sm transition-all">
+                            + 250 ml
+                        </button>
+                        <button onclick="addWaterForSelectedDate(500)" class="py-2.5 rounded-xl bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 text-sky-300 font-semibold text-sm transition-all">
+                            + 500 ml
+                        </button>
+                    </div>
+
+                    <!-- Input Manual -->
+                    <form id="water-manual-form" class="w-full flex gap-2">
+                        <input type="number" id="water-manual-input" min="10" step="10" placeholder="Input manual (ml)..." required class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-sky-400">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-lime-400 hover:from-sky-300 hover:to-lime-300 text-zinc-950 font-bold text-sm transition-all">
+                            Tambah
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Riwayat Minum Air Per Tanggal -->
+                <div class="lg:col-span-7 bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <h3 class="text-base font-semibold text-white mb-4">Riwayat Konsumsi Air Harian</h3>
+                    <div id="water-history-list" class="custom-scroll space-y-3 overflow-y-auto max-h-[500px] pr-1">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: EVALUASI ==================== -->
+        <section id="tab-weekly" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Evaluasi Progres</h2>
+                    <p id="weekly-range-label" class="text-sm text-zinc-400 mt-0.5">Ringkasan performa</p>
+                </div>
+                <div class="inline-flex p-1 rounded-xl bg-zinc-900 border border-zinc-800 self-start sm:self-auto">
+                    <button onclick="setEvalPeriod('weekly')" data-period="weekly" class="eval-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">Mingguan</button>
+                    <button onclick="setEvalPeriod('monthly')" data-period="monthly" class="eval-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">Bulanan</button>
+                    <button onclick="setEvalPeriod('yearly')" data-period="yearly" class="eval-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">Tahunan</button>
+                </div>
+            </div>
+
+            <!-- 3 Kartu Ringkasan Evaluasi -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Total Sesi Gym</p>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="weekly-gym-sessions" class="text-3xl font-extrabold text-lime-400">0</span>
+                        <span class="text-sm text-zinc-400">hari latihan</span>
+                    </div>
+                    <p id="weekly-gym-exercises" class="text-xs text-zinc-500 mt-1">Total 0 gerakan tercatat</p>
+                </div>
+
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Rata-rata Jam Tidur</p>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="weekly-avg-sleep" class="text-3xl font-extrabold text-violet-400">0.0</span>
+                        <span class="text-sm text-zinc-400">jam / malam</span>
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1">Target ideal: ≥ 7.0 jam</p>
+                </div>
+
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Rata-rata Minum Air</p>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span id="weekly-avg-water" class="text-3xl font-extrabold text-sky-400">0</span>
+                        <span class="text-sm text-zinc-400">ml / hari</span>
+                    </div>
+                    <p id="weekly-water-target-note" class="text-xs text-zinc-500 mt-1">Target harian: 2500 ml</p>
+                </div>
+            </div>
+
+            <!-- Kotak Catatan Evaluasi Otomatis -->
+            <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                <h3 class="text-base font-semibold text-white mb-3 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Catatan Evaluasi Otomatis
+                </h3>
+                <div id="weekly-evaluation-notes" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <!-- Diisi oleh JS -->
+                </div>
+            </div>
+
+            <!-- Grafik Visualisasi Interaktif (Chart.js) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <h3 id="sleep-chart-title" class="text-sm font-semibold text-zinc-200 mb-4">Tren Jam Tidur (7 Hari Terakhir)</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="sleepChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5">
+                    <h3 id="water-chart-title" class="text-sm font-semibold text-zinc-200 mb-4">Tren Konsumsi Air (7 Hari Terakhir)</h3>
+                    <div class="relative h-64 w-full">
+                        <canvas id="waterChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Rekap Dinamis -->
+            <div class="bg-zinc-900/85 border border-zinc-800 rounded-2xl p-5 overflow-hidden">
+                <h3 id="eval-table-title" class="text-base font-semibold text-white mb-4">Tabel Rekap Harian (7 Hari Terakhir)</h3>
+                <div class="custom-scroll overflow-x-auto max-h-[460px] overflow-y-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 bg-zinc-900 z-10">
+                            <tr class="border-b border-zinc-800 text-xs uppercase text-zinc-400">
+                                <th id="eval-table-col1" class="py-3 px-3">Tanggal</th>
+                                <th class="py-3 px-3">Gym / Rest Day</th>
+                                <th class="py-3 px-3">Tidur</th>
+                                <th class="py-3 px-3">Minum Air</th>
+                                <th class="py-3 px-3 text-right">Status Target</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weekly-table-body" class="divide-y divide-zinc-800/60 text-sm">
+                            <!-- Diisi oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== TOMBOL PEMICU MENU RODA JAM (NAVIGASI UTAMA) ==================== -->
+    <div id="radial-trigger-wrapper" class="fixed bottom-6 left-1/2 -translate-x-1/2 md:bottom-8 md:left-auto md:right-8 md:translate-x-0 z-40 flex flex-col items-center gap-1.5">
+        <span class="px-2.5 py-0.5 rounded-full bg-zinc-900/95 border border-zinc-700/80 text-[10px] font-semibold text-lime-300 shadow-lg pointer-events-none whitespace-nowrap">
+            Tahan &amp; Arahkan
+        </span>
+        <button id="radial-trigger-btn" type="button" aria-label="Buka Menu Roda Jam" class="relative w-14 h-14 rounded-full bg-gradient-to-br from-lime-400 to-green-500 text-zinc-950 shadow-xl shadow-lime-400/30 border-2 border-lime-200/70 flex items-center justify-center active:scale-95 transition-transform cursor-grab active:cursor-grabbing">
+            <span class="absolute inset-0 rounded-full bg-lime-400/30 animate-ping pointer-events-none"></span>
+            <span id="radial-trigger-icon" class="relative z-10 flex items-center justify-center pointer-events-none">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+            </span>
+        </button>
+        <div id="radial-drag-handle" title="Tahan &amp; geser untuk memindahkan posisi tombol jam" class="px-2.5 py-1 rounded-full bg-zinc-900/95 hover:bg-zinc-800 border border-zinc-700/90 text-[10px] font-semibold text-zinc-300 hover:text-white shadow-lg flex items-center gap-1 cursor-move">
+            <svg class="w-3 h-3 text-zinc-400" fill="currentColor" viewBox="0 0 16 16">
+                <circle cx="5" cy="4" r="1.2"/><circle cx="11" cy="4" r="1.2"/>
+                <circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/>
+                <circle cx="5" cy="12" r="1.2"/><circle cx="11" cy="12" r="1.2"/>
+            </svg>
+            <span>Geser</span>
+        </div>
+    </div>
+
+    <!-- ==================== OVERLAY MENU RODA JAM (RADIAL WHEEL) ==================== -->
+    <div id="radial-menu-overlay" class="fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-md flex items-center justify-center">
+        <div id="radial-wheel-container" class="relative w-[320px] h-[320px] sm:w-[340px] sm:h-[340px]">
+            <svg class="w-full h-full drop-shadow-2xl" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="160" cy="160" r="150" fill="rgba(20, 20, 23, 0.94)" stroke="rgba(63, 63, 70, 0.9)" stroke-width="2.5" />
+                <circle cx="160" cy="160" r="142" stroke="rgba(161, 161, 170, 0.14)" stroke-width="1" stroke-dasharray="3 6" />
+
+                <path id="radial-active-wedge" d="M160 160 L87.5 34.4 A145 145 0 0 1 232.5 34.4 Z" fill="rgba(163, 230, 53, 0.18)" stroke="rgba(163, 230, 53, 0.55)" stroke-width="1.5" opacity="0" />
+
+                <g stroke="rgba(161, 161, 170, 0.16)" stroke-width="1.2">
+                    <line x1="160" y1="160" x2="235" y2="30.1" />
+                    <line x1="160" y1="160" x2="310" y2="160" />
+                    <line x1="160" y1="160" x2="235" y2="289.9" />
+                    <line x1="160" y1="160" x2="85" y2="289.9" />
+                    <line x1="160" y1="160" x2="10" y2="160" />
+                    <line x1="160" y1="160" x2="85" y2="30.1" />
+                </g>
+
+                <g id="radial-clock-hand" opacity="0">
+                    <line x1="160" y1="160" x2="160" y2="62" stroke="#a3e635" stroke-width="3.5" stroke-linecap="round" />
+                    <polygon points="160,50 153,66 167,66" fill="#a3e635" />
+                </g>
+
+                <circle cx="160" cy="160" r="48" fill="#141417" stroke="rgba(163, 230, 53, 0.5)" stroke-width="2" />
+            </svg>
+
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-24 text-center px-1">
+                    <p id="radial-center-title" class="text-xs font-bold text-white leading-tight">Menu Jam</p>
+                    <p id="radial-center-sub" class="text-[10px] text-zinc-400 mt-0.5 leading-tight">Arahkan jari</p>
+                </div>
+            </div>
+
+            <button type="button" data-index="0" data-tab="dashboard" class="radial-item absolute left-1/2 top-[15%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl bg-zinc-900/95 border border-zinc-700/90 text-zinc-300 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <svg class="w-5 h-5 text-lime-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span class="text-[10px] font-semibold">Beranda</span>
+            </button>
+
+            <button type="button" data-index="1" data-tab="gym" class="radial-item absolute left-[80%] top-[32.5%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl bg-zinc-900/95 border border-zinc-700/90 text-zinc-300 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11m-11 11h11M4 10v4m16-4v4M7 7v10m10-10v10"/></svg>
+                <span class="text-[10px] font-semibold">Gym</span>
+            </button>
+
+            <button type="button" data-index="2" data-tab="rest" class="radial-item absolute left-[80%] top-[67.5%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl bg-zinc-900/95 border border-zinc-700/90 text-zinc-300 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span class="text-[10px] font-semibold">Rest Day</span>
+            </button>
+
+            <button type="button" data-index="3" data-tab="sleep" class="radial-item absolute left-1/2 top-[85%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl bg-zinc-900/95 border border-zinc-700/90 text-zinc-300 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <svg class="w-5 h-5 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                <span class="text-[10px] font-semibold">Tidur</span>
+            </button>
+
+            <button type="button" data-index="4" data-tab="water" class="radial-item absolute left-[20%] top-[67.5%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl bg-zinc-900/95 border border-zinc-700/90 text-zinc-300 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+                <span class="text-[10px] font-semibold">Air</span>
+            </button>
+
+            <button type="button" data-index="5" data-tab="weekly" class="radial-item absolute left-[20%] top-[32.5%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-2xl bg-zinc-900/95 border border-zinc-700/90 text-zinc-300 flex flex-col items-center justify-center gap-1 shadow-lg">
+                <svg class="w-5 h-5 text-lime-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <span class="text-[10px] font-semibold">Evaluasi</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI RESET ==================== -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-zinc-950/80 backdrop-blur-sm p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div class="text-center">
+                <h3 class="text-lg font-bold text-white">Reset Semua Data?</h3>
+                <p class="text-sm text-zinc-400 mt-1">Seluruh catatan gym, rest day, tidur, dan minum air yang tersimpan di browser akan dihapus permanen.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition-all">Batal</button>
+                <button onclick="confirmResetData()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-semibold transition-all">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed top-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-zinc-900 border border-lime-400/40 text-lime-300 shadow-xl text-sm font-medium transition-all">
+        <svg class="w-5 h-5 text-lime-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span id="toast-message">Berhasil disimpan!</span>
+    </div>
+
+    <!-- Logika JavaScript Terintegrasi (Tema Obsidian & Electric Lime) -->
+    <script>
+        const STORAGE_KEY = 'fittrack_wellness_data_v1';
+
+        let appData = {
+            gym: [],
+            restDays: [],
+            sleep: [],
+            water: {},
+            waterTarget: 2500
+        };
+
+        let sleepChartInstance = null;
+        let waterChartInstance = null;
+        let currentEvalPeriod = 'weekly';
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appData = {
+                        gym: Array.isArray(parsed.gym) ? parsed.gym : [],
+                        restDays: Array.isArray(parsed.restDays) ? parsed.restDays : [],
+                        sleep: Array.isArray(parsed.sleep) ? parsed.sleep : [],
+                        water: parsed.water && typeof parsed.water === 'object' ? parsed.water : {},
+                        waterTarget: Number(parsed.waterTarget) || 2500
+                    };
+                }
+            } catch (err) {
+                console.error('Gagal memuat data:', err);
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (err) {
+                console.error('Gagal menyimpan data:', err);
+            }
+        }
+
+        function updateRealtimeClock() {
+            const clockEl = document.getElementById('realtime-clock');
+            if (!clockEl) return;
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            clockEl.textContent = `${h}:${m}:${s}`;
+        }
+
+        function getTodayStr() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateID(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function formatShortDayID(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' });
+        }
+
+        function getLastNDays(n) {
+            const days = [];
+            const today = new Date();
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(today);
+                d.setDate(today.getDate() - i);
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                days.push(`${year}-${month}-${day}`);
+            }
+            return days;
+        }
+
+        function getCurrentYearMonths() {
+            const year = new Date().getFullYear();
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return monthNames.map((name, idx) => ({
+                key: `${year}-${String(idx + 1).padStart(2, '0')}`,
+                label: name,
+                fullLabel: `${name} ${year}`
+            }));
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2800);
+        }
+
+        const TAB_LABELS = {
+            dashboard: 'Beranda',
+            gym: 'Progres Gym',
+            rest: 'Rest Day',
+            sleep: 'Jam Tidur',
+            water: 'Minum Air',
+            weekly: 'Evaluasi Progres'
+        };
+
+        const TAB_ICONS = {
+            dashboard: '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>',
+            gym: '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11m-11 11h11M4 10v4m16-4v4M7 7v10m10-10v10"/></svg>',
+            rest: '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+            sleep: '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>',
+            water: '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>',
+            weekly: '<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>'
+        };
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const activeSection = document.getElementById(`tab-${tabName}`);
+            if (activeSection) activeSection.classList.remove('hidden');
+
+            const headerBadge = document.getElementById('header-active-tab');
+            if (headerBadge && TAB_LABELS[tabName]) {
+                headerBadge.textContent = TAB_LABELS[tabName];
+            }
+
+            const triggerIcon = document.getElementById('radial-trigger-icon');
+            if (triggerIcon && TAB_ICONS[tabName]) {
+                triggerIcon.innerHTML = TAB_ICONS[tabName];
+            }
+
+            document.querySelectorAll('.radial-item').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('ring-2', 'ring-lime-400/75');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-lime-400/75');
+                }
+            });
+
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'gym') renderGymList();
+            if (tabName === 'rest') renderRestList();
+            if (tabName === 'sleep') renderSleepList();
+            if (tabName === 'water') renderWaterSection();
+            if (tabName === 'weekly') renderWeeklyEvaluation();
+        }
+
+        function renderDashboard() {
+            const today = getTodayStr();
+            document.getElementById('today-date-label').textContent = formatDateID(today);
+
+            const todayGyms = appData.gym.filter(g => g.date === today);
+            const todayRest = appData.restDays.find(r => r.date === today);
+
+            if (todayGyms.length > 0) {
+                document.getElementById('dash-gym-count').innerHTML = `${todayGyms.length} <span class="text-base font-normal text-zinc-400">gerakan</span>`;
+                const splits = [...new Set(todayGyms.map(g => g.split))].join(', ');
+                document.getElementById('dash-gym-split').textContent = `Split: ${splits}`;
+            } else if (todayRest) {
+                document.getElementById('dash-gym-count').innerHTML = `<span class="text-amber-400">Rest Day</span>`;
+                document.getElementById('dash-gym-split').textContent = `Kegiatan: ${todayRest.activity}`;
+            } else {
+                document.getElementById('dash-gym-count').innerHTML = `0 <span class="text-base font-normal text-zinc-400">gerakan</span>`;
+                document.getElementById('dash-gym-split').textContent = 'Belum ada catatan latihan hari ini';
+            }
+
+            const todaySleep = appData.sleep.find(s => s.date === today);
+            if (todaySleep) {
+                document.getElementById('dash-sleep-hours').innerHTML = `${todaySleep.duration} <span class="text-base font-normal text-zinc-400">jam</span>`;
+                document.getElementById('dash-sleep-quality').textContent = `Kualitas: ${todaySleep.quality} (${todaySleep.start} - ${todaySleep.end})`;
+            } else {
+                document.getElementById('dash-sleep-hours').innerHTML = `0 <span class="text-base font-normal text-zinc-400">jam</span>`;
+                document.getElementById('dash-sleep-quality').textContent = 'Belum ada catatan tidur hari ini';
+            }
+
+            const todayWater = appData.water[today] || 0;
+            const waterTarget = appData.waterTarget || 2500;
+            const waterPct = Math.min(100, Math.round((todayWater / waterTarget) * 100));
+            document.getElementById('dash-water-ml').textContent = todayWater;
+            document.getElementById('dash-water-target').textContent = waterTarget;
+            document.getElementById('dash-water-pct').textContent = `${waterPct}%`;
+            document.getElementById('dash-water-bar').style.width = `${waterPct}%`;
+
+            const recentItems = [
+                ...appData.gym.map(g => ({
+                    type: 'gym',
+                    date: g.date,
+                    title: `${g.exercise} (${g.split})`,
+                    detail: `${g.weight} kg × ${g.sets} set × ${g.reps} rep`,
+                    badge: 'Gym',
+                    badgeClass: 'bg-lime-400/15 text-lime-300'
+                })),
+                ...appData.restDays.map(r => ({
+                    type: 'rest',
+                    date: r.date,
+                    title: `Rest Day: ${r.activity}`,
+                    detail: r.notes ? r.notes : 'Hari pemulihan & istirahat',
+                    badge: 'Rest Day',
+                    badgeClass: 'bg-amber-500/15 text-amber-400'
+                })),
+                ...appData.sleep.map(s => ({
+                    type: 'sleep',
+                    date: s.date,
+                    title: `Tidur ${s.duration} jam`,
+                    detail: `${s.start} - ${s.end} • Kualitas: ${s.quality}`,
+                    badge: 'Tidur',
+                    badgeClass: 'bg-violet-500/15 text-violet-400'
+                }))
+            ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+
+            const recentContainer = document.getElementById('dash-recent-list');
+            if (recentItems.length === 0) {
+                recentContainer.innerHTML = `<p class="text-sm text-zinc-500 text-center py-6">Belum ada aktivitas tercatat. Mulai catat latihan gym, jam tidur, atau minum air Anda hari ini.</p>`;
+            } else {
+                recentContainer.innerHTML = recentItems.map(item => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+                        <div class="flex items-center gap-3">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${item.badgeClass}">${item.badge}</span>
+                            <div>
+                                <p class="text-sm font-medium text-white">${item.title}</p>
+                                <p class="text-xs text-zinc-400">${item.detail}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs text-zinc-500 shrink-0">${formatDateID(item.date)}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function quickAddWater(amount) {
+            const today = getTodayStr();
+            appData.water[today] = (appData.water[today] || 0) + amount;
+            saveData();
+            renderDashboard();
+            showToast(`+${amount} ml air ditambahkan!`);
+        }
+
+        function updateGymSplitOptions() {
+            const uniqueSplits = [...new Set(appData.gym.map(g => g.split).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+            const datalist = document.getElementById('gym-split-suggestions');
+            if (datalist) {
+                datalist.innerHTML = uniqueSplits.map(s => `<option value="${s.replace(/"/g, '&quot;')}"></option>`).join('');
+            }
+
+            const filterSelect = document.getElementById('gym-filter-split');
+            if (filterSelect) {
+                const currentVal = filterSelect.value || 'ALL';
+                filterSelect.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+                    uniqueSplits.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+                filterSelect.value = uniqueSplits.includes(currentVal) ? currentVal : 'ALL';
+            }
+        }
+
+        function renderGymList() {
+            updateGymSplitOptions();
+            const filter = document.getElementById('gym-filter-split').value;
+            const list = appData.gym
+                .filter(g => filter === 'ALL' || g.split === filter)
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const container = document.getElementById('gym-history-list');
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-zinc-500 text-sm">Belum ada riwayat latihan untuk kategori ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => `
+                <div class="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800/80 hover:border-lime-400/35 transition-all flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-lime-400/15 text-lime-300 text-xs font-semibold">${item.split}</span>
+                            <span class="text-xs text-zinc-400">${formatDateID(item.date)}</span>
+                        </div>
+                        <h4 class="text-base font-semibold text-white">${item.exercise}</h4>
+                        <div class="flex flex-wrap gap-3 text-xs text-zinc-300 pt-0.5">
+                            <span class="bg-zinc-900 px-2 py-1 rounded-lg border border-zinc-800">Beban: <strong class="text-lime-400">${item.weight} kg</strong></span>
+                            <span class="bg-zinc-900 px-2 py-1 rounded-lg border border-zinc-800">Set: <strong class="text-white">${item.sets}</strong></span>
+                            <span class="bg-zinc-900 px-2 py-1 rounded-lg border border-zinc-800">Rep: <strong class="text-white">${item.reps}</strong></span>
+                        </div>
+                        ${item.notes ? `<p class="text-xs text-zinc-400 italic pt-1">"${item.notes}"</p>` : ''}
+                    </div>
+                    <button onclick="deleteGym('${item.id}')" title="Hapus" class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteGym(id) {
+            appData.gym = appData.gym.filter(g => g.id !== id);
+            saveData();
+            renderGymList();
+            showToast('Catatan latihan dihapus.');
+        }
+
+        function setRestScene(scene) {
+            const box = document.getElementById('rest-character-box');
+            const badge = document.getElementById('rest-mood-badge');
+            const text = document.getElementById('rest-mood-text');
+            if (!box || !badge || !text) return;
+
+            const configs = {
+                walk: {
+                    boxClass: 'scene-walk w-full rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-zinc-950/90 p-3.5 text-center transition-all duration-300',
+                    badgeText: 'Jalan Santai',
+                    badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30',
+                    text: 'Jalan santai & pemulihan aktif bikin otot pulih lebih cepat!',
+                    textClass: 'text-xs font-medium text-amber-200 mt-1',
+                    btnActive: 'rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-all'
+                },
+                stretch: {
+                    boxClass: 'scene-stretch w-full rounded-2xl border border-lime-400/30 bg-gradient-to-b from-lime-400/10 to-zinc-950/90 p-3.5 text-center transition-all duration-300',
+                    badgeText: 'Stretching',
+                    badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30',
+                    text: 'Peregangan membantu melemaskan otot kaku & meningkatkan fleksibilitas!',
+                    textClass: 'text-xs font-medium text-lime-200 mt-1',
+                    btnActive: 'rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-lime-400/20 text-lime-300 border border-lime-400/30 transition-all'
+                },
+                cycle: {
+                    boxClass: 'scene-cycle w-full rounded-2xl border border-sky-400/30 bg-gradient-to-b from-sky-400/10 to-zinc-950/90 p-3.5 text-center transition-all duration-300',
+                    badgeText: 'Bersepeda',
+                    badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-400/20 text-sky-300 border border-sky-400/30',
+                    text: 'Bersepeda santai melancarkan sirkulasi darah tanpa membebani sendi!',
+                    textClass: 'text-xs font-medium text-sky-200 mt-1',
+                    btnActive: 'rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-sky-400/20 text-sky-300 border border-sky-400/30 transition-all'
+                }
+            };
+
+            const cfg = configs[scene] || configs.walk;
+            box.className = cfg.boxClass;
+            badge.textContent = cfg.badgeText;
+            badge.className = cfg.badgeClass;
+            text.textContent = cfg.text;
+            text.className = cfg.textClass;
+
+            document.querySelectorAll('.rest-preset-btn').forEach(btn => {
+                if (btn.dataset.restPreset === scene) {
+                    btn.className = cfg.btnActive;
+                } else {
+                    btn.className = 'rest-preset-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold text-zinc-400 hover:text-white transition-all';
+                }
+            });
+        }
+
+        function selectRestActivityPreset(scene) {
+            setRestScene(scene);
+            const input = document.getElementById('rest-activity');
+            if (!input) return;
+            const labels = {
+                walk: 'Jalan santai',
+                stretch: 'Stretching',
+                cycle: 'Bersepeda santai'
+            };
+            input.value = labels[scene] || '';
+            input.focus();
+        }
+
+        function detectRestSceneFromInput(val) {
+            const lower = (val || '').toLowerCase();
+            if (lower.includes('sepeda') || lower.includes('gowes') || lower.includes('bike') || lower.includes('cycling')) {
+                setRestScene('cycle');
+            } else if (lower.includes('stretch') || lower.includes('strech') || lower.includes('regang') || lower.includes('yoga') || lower.includes('foam')) {
+                setRestScene('stretch');
+            } else if (lower.includes('jalan') || lower.includes('walk') || lower.includes('santai')) {
+                setRestScene('walk');
+            }
+        }
+
+        function renderRestList() {
+            const list = [...appData.restDays].sort((a, b) => b.date.localeCompare(a.date));
+            const container = document.getElementById('rest-history-list');
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-zinc-500 text-sm">Belum ada catatan Rest Day.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => `
+                <div class="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800/80 hover:border-amber-500/35 transition-all flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-xs font-semibold">Rest Day</span>
+                            <span class="text-xs text-zinc-400">${formatDateID(item.date)}</span>
+                        </div>
+                        <h4 class="text-base font-semibold text-white">${item.activity}</h4>
+                        ${item.notes ? `<p class="text-xs text-zinc-400 italic pt-0.5">"${item.notes}"</p>` : ''}
+                    </div>
+                    <button onclick="deleteRest('${item.id}')" title="Hapus" class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteRest(id) {
+            appData.restDays = appData.restDays.filter(r => r.id !== id);
+            saveData();
+            renderRestList();
+            showToast('Catatan Rest Day dihapus.');
+        }
+
+        function calculateSleepDuration(startStr, endStr) {
+            if (!startStr || !endStr) return 0;
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            let startMin = sh * 60 + sm;
+            let endMin = eh * 60 + em;
+            if (endMin <= startMin) {
+                endMin += 24 * 60;
+            }
+            return parseFloat(((endMin - startMin) / 60).toFixed(1));
+        }
+
+        function updateSleepDurationPreview() {
+            const start = document.getElementById('sleep-start').value;
+            const end = document.getElementById('sleep-end').value;
+            const duration = calculateSleepDuration(start, end);
+            document.getElementById('sleep-duration-preview').textContent = `${duration} jam`;
+
+            const badge = document.getElementById('sleep-mood-badge');
+            const text = document.getElementById('sleep-mood-text');
+            if (badge && text) {
+                if (duration >= 7) {
+                    badge.textContent = 'Tidur Ideal';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30';
+                    text.textContent = 'Durasi tidur optimal untuk pemulihan otot & energi besok!';
+                    text.className = 'text-xs font-medium text-violet-200 mt-1';
+                } else if (duration >= 5) {
+                    badge.textContent = 'Cukup Tidur';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    text.textContent = 'Lumayan, tapi usahakan tambah sedikit lagi agar mencapai ≥ 7 jam.';
+                    text.className = 'text-xs font-medium text-amber-200 mt-1';
+                } else {
+                    badge.textContent = 'Kurang Tidur';
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    text.textContent = 'Durasi tidur terlalu singkat! Tubuh butuh istirahat lebih lama.';
+                    text.className = 'text-xs font-medium text-rose-200 mt-1';
+                }
+            }
+        }
+
+        function renderSleepList() {
+            const list = [...appData.sleep].sort((a, b) => b.date.localeCompare(a.date));
+            const container = document.getElementById('sleep-history-list');
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-zinc-500 text-sm">Belum ada catatan jam tidur.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => {
+                const isIdeal = item.duration >= 7;
+                return `
+                    <div class="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800/80 flex items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-semibold text-white">${formatDateID(item.date)}</span>
+                                <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${isIdeal ? 'bg-lime-400/15 text-lime-300' : 'bg-amber-500/15 text-amber-400'}">${item.duration} jam</span>
+                            </div>
+                            <p class="text-xs text-zinc-400">Jam ${item.start} — ${item.end} • Kualitas: <span class="text-violet-300 font-medium">${item.quality}</span></p>
+                        </div>
+                        <button onclick="deleteSleep('${item.id}')" title="Hapus" class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteSleep(id) {
+            appData.sleep = appData.sleep.filter(s => s.id !== id);
+            saveData();
+            renderSleepList();
+            showToast('Catatan tidur dihapus.');
+        }
+
+        let drinkAnimTimer;
+
+        function updateWaterCharacter(pct) {
+            const box = document.getElementById('water-character-box');
+            const badge = document.getElementById('water-mood-badge');
+            const stagePct = document.getElementById('water-stage-pct');
+            const moodText = document.getElementById('water-mood-text');
+            const aura = document.getElementById('water-char-aura');
+            const bottleFill = document.getElementById('bottle-water-fill');
+            if (!box || !badge || !stagePct || !moodText) return;
+
+            stagePct.textContent = `${pct}% dari target`;
+
+            if (bottleFill) {
+                const maxH = 26;
+                const fillH = Math.max(4, Math.round((pct / 100) * maxH));
+                bottleFill.setAttribute('height', fillH);
+                bottleFill.setAttribute('y', 37 - fillH);
+            }
+
+            box.classList.remove('state-thirsty', 'state-moderate', 'state-almost', 'state-relieved');
+
+            if (pct >= 100) {
+                box.classList.add('state-relieved');
+                box.className = 'state-relieved w-full rounded-2xl border border-lime-400/35 bg-gradient-to-b from-lime-400/15 to-zinc-950/90 p-4 transition-all duration-500';
+                badge.textContent = 'Lega & Segar!';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-lime-400/20 text-lime-300 border border-lime-400/30';
+                moodText.textContent = 'Mantap! Target minum air hari ini sudah terpenuhi, tubuh terasa segar!';
+                moodText.className = 'text-xs font-medium text-lime-200 mt-1';
+                if (aura) aura.setAttribute('fill', 'rgba(163, 230, 53, 0.16)');
+            } else if (pct >= 75) {
+                box.classList.add('state-almost');
+                box.className = 'state-almost w-full rounded-2xl border border-sky-400/35 bg-gradient-to-b from-sky-400/15 to-zinc-950/90 p-4 transition-all duration-500';
+                badge.textContent = 'Hampir Lega';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-400/20 text-sky-300 border border-sky-400/30';
+                moodText.textContent = 'Sedikit lagi mencapai target! Tubuh sudah terasa jauh lebih segar.';
+                moodText.className = 'text-xs font-medium text-sky-200 mt-1';
+                if (aura) aura.setAttribute('fill', 'rgba(56, 189, 248, 0.15)');
+            } else if (pct >= 36) {
+                box.classList.add('state-moderate');
+                box.className = 'state-moderate w-full rounded-2xl border border-sky-500/30 bg-gradient-to-b from-sky-500/10 to-zinc-950/90 p-4 transition-all duration-500';
+                badge.textContent = 'Mulai Segar';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+                moodText.textContent = 'Lumayan terhidrasi, lanjutkan minum air secara berkala ya!';
+                moodText.className = 'text-xs font-medium text-sky-200 mt-1';
+                if (aura) aura.setAttribute('fill', 'rgba(56, 189, 248, 0.13)');
+            } else {
+                box.classList.add('state-thirsty');
+                box.className = 'state-thirsty w-full rounded-2xl border border-amber-500/30 bg-gradient-to-b from-amber-500/10 to-zinc-950/90 p-4 transition-all duration-500';
+                badge.textContent = 'Haus';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                moodText.textContent = 'Haus banget! Yuk mulai minum air agar tubuh tidak dehidrasi.';
+                moodText.className = 'text-xs font-medium text-amber-200 mt-1';
+                if (aura) aura.setAttribute('fill', 'rgba(245, 158, 11, 0.12)');
+            }
+        }
+
+        function triggerDrinkAnimation() {
+            const box = document.getElementById('water-character-box');
+            if (!box) return;
+            box.classList.remove('is-drinking');
+            void box.offsetWidth;
+            box.classList.add('is-drinking');
+            clearTimeout(drinkAnimTimer);
+            drinkAnimTimer = setTimeout(() => {
+                box.classList.remove('is-drinking');
+            }, 1250);
+        }
+
+        function renderWaterSection() {
+            const selectedDate = document.getElementById('water-date').value || getTodayStr();
+            const currentMl = appData.water[selectedDate] || 0;
+            const target = appData.waterTarget;
+            const pct = Math.min(100, Math.round((currentMl / target) * 100));
+
+            document.getElementById('water-target-input').value = target;
+            document.getElementById('water-target-label').textContent = target;
+            document.getElementById('water-current-ml').textContent = currentMl;
+            document.getElementById('water-percent-label').textContent = `${pct}%`;
+
+            updateWaterCharacter(pct);
+
+            const circumference = 326.72;
+            const offset = circumference - (pct / 100) * circumference;
+            document.getElementById('water-circle-progress').style.strokeDashoffset = offset;
+
+            const entries = Object.entries(appData.water)
+                .filter(([, ml]) => ml > 0)
+                .sort(([dateA], [dateB]) => dateB.localeCompare(dateA));
+
+            const container = document.getElementById('water-history-list');
+            if (entries.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-zinc-500 text-sm">Belum ada catatan konsumsi air.</div>`;
+                return;
+            }
+
+            container.innerHTML = entries.map(([date, ml]) => {
+                const dayPct = Math.min(100, Math.round((ml / target) * 100));
+                const met = ml >= target;
+                return `
+                    <div class="p-4 rounded-xl bg-zinc-950/80 border border-zinc-800/80 flex items-center justify-between gap-3">
+                        <div class="flex-1 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-semibold text-white">${formatDateID(date)}</span>
+                                <span class="text-xs font-bold ${met ? 'text-lime-400' : 'text-sky-400'}">${ml} / ${target} ml (${dayPct}%)</span>
+                            </div>
+                            <div class="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
+                                <div class="${met ? 'bg-lime-400' : 'bg-sky-400'} h-2 rounded-full transition-all" style="width: ${dayPct}%"></div>
+                            </div>
+                        </div>
+                        <button onclick="deleteWaterDate('${date}')" title="Hapus" class="p-2 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveWaterTarget() {
+            const val = parseInt(document.getElementById('water-target-input').value, 10);
+            if (val && val >= 500) {
+                appData.waterTarget = val;
+                saveData();
+                renderWaterSection();
+                showToast(`Target air harian diubah menjadi ${val} ml.`);
+            }
+        }
+
+        function addWaterForSelectedDate(amount) {
+            const date = document.getElementById('water-date').value || getTodayStr();
+            appData.water[date] = (appData.water[date] || 0) + amount;
+            saveData();
+            renderWaterSection();
+            triggerDrinkAnimation();
+            showToast(`+${amount} ml air ditambahkan!`);
+        }
+
+        function deleteWaterDate(date) {
+            delete appData.water[date];
+            saveData();
+            renderWaterSection();
+            showToast('Catatan air dihapus.');
+        }
+
+        function setEvalPeriod(period) {
+            currentEvalPeriod = period;
+            renderWeeklyEvaluation();
+        }
+
+        function renderWeeklyEvaluation() {
+            document.querySelectorAll('.eval-period-btn').forEach(btn => {
+                if (btn.dataset.period === currentEvalPeriod) {
+                    btn.className = 'eval-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-lime-400/20 text-lime-300 border border-lime-400/35 transition-all';
+                } else {
+                    btn.className = 'eval-period-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-400 hover:text-white transition-all';
+                }
+            });
+
+            document.getElementById('weekly-water-target-note').textContent = `Target harian: ${appData.waterTarget} ml`;
+
+            let gymDaysCount = 0;
+            let restDaysCount = 0;
+            let totalGymExercises = 0;
+            let sleepDataArr = [];
+            let waterDataArr = [];
+            let labels = [];
+            let tableRowsHtml = '';
+            let gymTargetThreshold = 3;
+            let periodLabelText = '7 hari terakhir';
+
+            if (currentEvalPeriod === 'weekly' || currentEvalPeriod === 'monthly') {
+                const isWeekly = currentEvalPeriod === 'weekly';
+                const numDays = isWeekly ? 7 : 30;
+                const days = getLastNDays(numDays);
+                gymTargetThreshold = isWeekly ? 3 : 12;
+                periodLabelText = isWeekly ? '7 hari terakhir' : '30 hari terakhir';
+
+                document.getElementById('weekly-range-label').textContent = `${formatDateID(days[0])} — ${formatDateID(days[days.length - 1])}`;
+                document.getElementById('sleep-chart-title').textContent = `Tren Jam Tidur (${numDays} Hari Terakhir)`;
+                document.getElementById('water-chart-title').textContent = `Tren Konsumsi Air (${numDays} Hari Terakhir)`;
+                document.getElementById('eval-table-title').textContent = `Tabel Rekap Harian (${numDays} Hari Terakhir)`;
+                document.getElementById('eval-table-col1').textContent = 'Tanggal';
+
+                const recordedRows = [];
+                [...days].reverse().forEach(date => {
+                    const dayGyms = appData.gym.filter(g => g.date === date);
+                    const dayRest = appData.restDays.find(r => r.date === date);
+                    const daySleep = appData.sleep.find(s => s.date === date);
+                    const sleepDur = daySleep ? daySleep.duration : 0;
+                    const dayWater = appData.water[date] || 0;
+
+                    if (dayGyms.length === 0 && !dayRest && sleepDur === 0 && dayWater === 0) {
+                        return;
+                    }
+
+                    const gymSplits = [...new Set(dayGyms.map(g => g.split))].join(', ');
+                    let activityCell = '';
+                    if (dayGyms.length > 0 && dayRest) {
+                        activityCell = `
+                            <div><span class="text-lime-400 font-medium">${gymSplits}</span> <span class="text-xs text-zinc-500">(${dayGyms.length} gerak)</span></div>
+                            <div class="text-xs text-amber-400 mt-0.5">Rest Day: ${dayRest.activity}</div>
+                        `;
+                    } else if (dayGyms.length > 0) {
+                        activityCell = `<span class="text-lime-400 font-medium">${gymSplits}</span> <span class="text-xs text-zinc-500">(${dayGyms.length} gerak)</span>`;
+                    } else if (dayRest) {
+                        activityCell = `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-xs font-semibold mr-1.5">Rest Day</span><span class="text-zinc-300 text-xs">${dayRest.activity}</span>`;
+                    } else {
+                        activityCell = `<span class="text-zinc-600">-</span>`;
+                    }
+
+                    const sleepOk = sleepDur >= 7;
+                    const waterOk = dayWater >= appData.waterTarget;
+                    let statusBadge = '';
+                    if (sleepOk && waterOk) {
+                        statusBadge = `<span class="px-2.5 py-1 rounded-full bg-lime-400/15 text-lime-300 text-xs font-semibold">Optimal</span>`;
+                    } else if (sleepOk || waterOk || dayGyms.length > 0 || dayRest) {
+                        statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-semibold">Cukup</span>`;
+                    }
+
+                    recordedRows.push(`
+                        <tr class="hover:bg-zinc-800/40 transition-colors">
+                            <td class="py-3 px-3 font-medium text-white whitespace-nowrap">${formatDateID(date)}</td>
+                            <td class="py-3 px-3 text-zinc-300">${activityCell}</td>
+                            <td class="py-3 px-3 whitespace-nowrap ${sleepOk ? 'text-violet-400 font-semibold' : 'text-zinc-400'}">
+                                ${sleepDur > 0 ? `${sleepDur} jam` : '-'}
+                            </td>
+                            <td class="py-3 px-3 whitespace-nowrap ${waterOk ? 'text-sky-400 font-semibold' : 'text-zinc-400'}">
+                                ${dayWater > 0 ? `${dayWater} ml` : '-'}
+                            </td>
+                            <td class="py-3 px-3 text-right whitespace-nowrap">${statusBadge}</td>
+                        </tr>
+                    `);
+                });
+
+                tableRowsHtml = recordedRows.length > 0
+                    ? recordedRows.join('')
+                    : `<tr><td colspan="5" class="py-8 text-center text-sm text-zinc-500">Belum ada rekapan yang ditambahkan pada periode ${periodLabelText}.</td></tr>`;
+
+                days.forEach(date => {
+                    labels.push(isWeekly ? formatShortDayID(date) : date.slice(8) + '/' + date.slice(5, 7));
+                    const dayGyms = appData.gym.filter(g => g.date === date);
+                    if (dayGyms.length > 0) gymDaysCount++;
+                    totalGymExercises += dayGyms.length;
+
+                    if (appData.restDays.some(r => r.date === date)) restDaysCount++;
+
+                    const daySleep = appData.sleep.find(s => s.date === date);
+                    sleepDataArr.push(daySleep ? daySleep.duration : 0);
+                    waterDataArr.push(appData.water[date] || 0);
+                });
+            } else {
+                const year = new Date().getFullYear();
+                const months = getCurrentYearMonths();
+                gymTargetThreshold = 144;
+                periodLabelText = `tahun ${year}`;
+
+                document.getElementById('weekly-range-label').textContent = `Rekapitulasi Tahun ${year} (Januari — Desember)`;
+                document.getElementById('sleep-chart-title').textContent = `Rata-rata Jam Tidur per Bulan (${year})`;
+                document.getElementById('water-chart-title').textContent = `Rata-rata Minum Air per Bulan (${year})`;
+                document.getElementById('eval-table-title').textContent = `Tabel Rekap Bulanan (${year})`;
+                document.getElementById('eval-table-col1').textContent = 'Bulan';
+
+                const rows = [];
+                months.forEach(m => {
+                    labels.push(m.label);
+
+                    const monthGyms = appData.gym.filter(g => g.date && g.date.startsWith(m.key));
+                    const uniqueGymDays = new Set(monthGyms.map(g => g.date)).size;
+                    gymDaysCount += uniqueGymDays;
+                    totalGymExercises += monthGyms.length;
+
+                    const monthRests = appData.restDays.filter(r => r.date && r.date.startsWith(m.key));
+                    restDaysCount += monthRests.length;
+
+                    const monthSleeps = appData.sleep.filter(s => s.date && s.date.startsWith(m.key));
+                    const avgMonthSleep = monthSleeps.length > 0
+                        ? parseFloat((monthSleeps.reduce((sum, s) => sum + s.duration, 0) / monthSleeps.length).toFixed(1))
+                        : 0;
+                    sleepDataArr.push(avgMonthSleep);
+
+                    const monthWaterEntries = Object.entries(appData.water).filter(([d, val]) => d.startsWith(m.key) && val > 0);
+                    const avgMonthWater = monthWaterEntries.length > 0
+                        ? Math.round(monthWaterEntries.reduce((sum, [, val]) => sum + val, 0) / monthWaterEntries.length)
+                        : 0;
+                    waterDataArr.push(avgMonthWater);
+
+                    if (uniqueGymDays === 0 && monthRests.length === 0 && avgMonthSleep === 0 && avgMonthWater === 0) {
+                        return;
+                    }
+
+                    let monthActivityCell = '';
+                    if (uniqueGymDays > 0 && monthRests.length > 0) {
+                        monthActivityCell = `<span class="text-lime-400 font-medium">${uniqueGymDays} hr gym</span> <span class="text-xs text-zinc-500">(${monthGyms.length} gerak)</span> • <span class="text-amber-400 font-medium">${monthRests.length} rest day</span>`;
+                    } else if (uniqueGymDays > 0) {
+                        monthActivityCell = `<span class="text-lime-400 font-medium">${uniqueGymDays} hari gym</span> <span class="text-xs text-zinc-500">(${monthGyms.length} gerak)</span>`;
+                    } else if (monthRests.length > 0) {
+                        monthActivityCell = `<span class="text-amber-400 font-medium">${monthRests.length} rest day</span>`;
+                    } else {
+                        monthActivityCell = `<span class="text-zinc-600">-</span>`;
+                    }
+
+                    const sleepOk = avgMonthSleep >= 7;
+                    const waterOk = avgMonthWater >= appData.waterTarget;
+                    const statusBadge = (sleepOk && waterOk)
+                        ? `<span class="px-2.5 py-1 rounded-full bg-lime-400/15 text-lime-300 text-xs font-semibold">Optimal</span>`
+                        : `<span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-semibold">Cukup</span>`;
+
+                    rows.push(`
+                        <tr class="hover:bg-zinc-800/40 transition-colors">
+                            <td class="py-3 px-3 font-medium text-white whitespace-nowrap">${m.fullLabel}</td>
+                            <td class="py-3 px-3 text-zinc-300">${monthActivityCell}</td>
+                            <td class="py-3 px-3 whitespace-nowrap ${sleepOk ? 'text-violet-400 font-semibold' : 'text-zinc-400'}">
+                                ${avgMonthSleep > 0 ? `${avgMonthSleep} jam/mlm` : '-'}
+                            </td>
+                            <td class="py-3 px-3 whitespace-nowrap ${waterOk ? 'text-sky-400 font-semibold' : 'text-zinc-400'}">
+                                ${avgMonthWater > 0 ? `${avgMonthWater} ml/hr` : '-'}
+                            </td>
+                            <td class="py-3 px-3 text-right whitespace-nowrap">${statusBadge}</td>
+                        </tr>
+                    `);
+                });
+
+                tableRowsHtml = rows.length > 0
+                    ? rows.join('')
+                    : `<tr><td colspan="5" class="py-8 text-center text-sm text-zinc-500">Belum ada rekapan yang ditambahkan pada tahun ${year}.</td></tr>`;
+            }
+
+            document.getElementById('weekly-table-body').innerHTML = tableRowsHtml;
+
+            const recordedSleep = sleepDataArr.filter(h => h > 0);
+            const avgSleep = recordedSleep.length > 0
+                ? (recordedSleep.reduce((a, b) => a + b, 0) / recordedSleep.length).toFixed(1)
+                : '0.0';
+
+            const recordedWater = waterDataArr.filter(w => w > 0);
+            const avgWater = recordedWater.length > 0
+                ? Math.round(recordedWater.reduce((a, b) => a + b, 0) / recordedWater.length)
+                : 0;
+
+            document.getElementById('weekly-gym-sessions').textContent = gymDaysCount;
+            document.getElementById('weekly-gym-exercises').textContent = restDaysCount > 0
+                ? `Total ${totalGymExercises} gerakan • ${restDaysCount} Rest Day`
+                : `Total ${totalGymExercises} gerakan tercatat`;
+            document.getElementById('weekly-avg-sleep').textContent = avgSleep;
+            document.getElementById('weekly-avg-water').textContent = avgWater;
+
+            const gymTargetMet = gymDaysCount >= gymTargetThreshold;
+            const sleepTargetMet = parseFloat(avgSleep) >= 7.0;
+            const waterTargetMet = avgWater >= appData.waterTarget;
+
+            const evalNotes = [
+                {
+                    title: 'Konsistensi Gym',
+                    met: gymTargetMet,
+                    status: gymTargetMet ? 'Tercapai' : 'Perlu Ditingkatkan',
+                    desc: gymTargetMet
+                        ? `Bagus! Kamu berlatih ${gymDaysCount} hari pada periode ${periodLabelText}. Pertahankan ritme ini.`
+                        : `Baru ${gymDaysCount} hari latihan pada periode ${periodLabelText} (target minimal ${gymTargetThreshold} sesi).`
+                },
+                {
+                    title: 'Kualitas Tidur (≥ 7 Jam)',
+                    met: sleepTargetMet,
+                    status: sleepTargetMet ? 'Tercapai' : 'Belum Tercapai',
+                    desc: sleepTargetMet
+                        ? `Rata-rata tidurmu ${avgSleep} jam/malam pada periode ${periodLabelText}. Sangat baik untuk pemulihan otot.`
+                        : `Rata-rata tidur baru ${avgSleep} jam/malam. Usahakan tidur minimal 7 jam agar pemulihan optimal.`
+                },
+                {
+                    title: `Target Air (${appData.waterTarget} ml)`,
+                    met: waterTargetMet,
+                    status: waterTargetMet ? 'Tercapai' : 'Belum Tercapai',
+                    desc: waterTargetMet
+                        ? `Hidrasi terjaga dengan rata-rata ${avgWater} ml/hari pada periode ${periodLabelText}.`
+                        : `Rata-rata baru ${avgWater} ml/hari. Tingkatkan konsumsi air secara bertahap setiap hari.`
+                }
+            ];
+
+            document.getElementById('weekly-evaluation-notes').innerHTML = evalNotes.map(note => `
+                <div class="p-4 rounded-xl border ${note.met ? 'bg-lime-400/10 border-lime-400/25' : 'bg-amber-500/10 border-amber-500/25'}">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-sm font-semibold text-white">${note.title}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${note.met ? 'bg-lime-400/20 text-lime-300' : 'bg-amber-500/20 text-amber-300'}">${note.status}</span>
+                    </div>
+                    <p class="text-xs text-zinc-300 leading-relaxed">${note.desc}</p>
+                </div>
+            `).join('');
+
+            renderCharts(labels, sleepDataArr, waterDataArr);
+        }
+
+        function renderCharts(labels, sleepData, waterData) {
+            const sleepCtx = document.getElementById('sleepChart').getContext('2d');
+            const waterCtx = document.getElementById('waterChart').getContext('2d');
+
+            if (sleepChartInstance) sleepChartInstance.destroy();
+            if (waterChartInstance) waterChartInstance.destroy();
+
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#a1a1aa', font: { size: 11 } },
+                        grid: { color: 'rgba(161, 161, 170, 0.08)' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#a1a1aa', font: { size: 11 } },
+                        grid: { color: 'rgba(161, 161, 170, 0.08)' }
+                    }
+                }
+            };
+
+            sleepChartInstance = new Chart(sleepCtx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Jam Tidur',
+                        data: sleepData,
+                        borderColor: '#a78bfa',
+                        backgroundColor: 'rgba(167, 139, 250, 0.16)',
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#a78bfa',
+                        pointRadius: 3.5,
+                        tension: 0.35,
+                        fill: true
+                    }]
+                },
+                options: commonOptions
+            });
+
+            waterChartInstance = new Chart(waterCtx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Minum Air (ml)',
+                        data: waterData,
+                        backgroundColor: 'rgba(56, 189, 248, 0.55)',
+                        borderColor: '#38bdf8',
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: commonOptions
+            });
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetData() {
+            localStorage.removeItem(STORAGE_KEY);
+            appData = { gym: [], restDays: [], sleep: [], water: {}, waterTarget: 2500 };
+            closeResetModal();
+            switchTab('dashboard');
+            showToast('Semua data telah direset.');
+        }
+
+        const RADIAL_ITEMS = [
+            { tab: 'dashboard', label: 'Beranda', sub: 'Ringkasan hari ini' },
+            { tab: 'gym', label: 'Progres Gym', sub: 'Catat latihan' },
+            { tab: 'rest', label: 'Rest Day', sub: 'Pemulihan aktif' },
+            { tab: 'sleep', label: 'Jam Tidur', sub: 'Pelacak tidur' },
+            { tab: 'water', label: 'Minum Air', sub: 'Target hidrasi' },
+            { tab: 'weekly', label: 'Evaluasi', sub: 'Grafik & rekap' }
+        ];
+
+        let radialState = {
+            isOpen: false,
+            isHolding: false,
+            startX: 0,
+            startY: 0,
+            hasDragged: false,
+            selectedIndex: -1
+        };
+
+        function updateRadialSelection(index, angleDeg) {
+            radialState.selectedIndex = index;
+            const hand = document.getElementById('radial-clock-hand');
+            const wedge = document.getElementById('radial-active-wedge');
+            const titleEl = document.getElementById('radial-center-title');
+            const subEl = document.getElementById('radial-center-sub');
+            const items = document.querySelectorAll('.radial-item');
+
+            items.forEach((el, idx) => {
+                if (idx === index) {
+                    el.classList.add('is-selected');
+                } else {
+                    el.classList.remove('is-selected');
+                }
+            });
+
+            if (index >= 0 && RADIAL_ITEMS[index]) {
+                const item = RADIAL_ITEMS[index];
+                if (hand) {
+                    hand.style.opacity = '1';
+                    hand.style.transform = `rotate(${angleDeg}deg)`;
+                }
+                if (wedge) {
+                    wedge.style.opacity = '1';
+                    wedge.style.transform = `rotate(${index * 60}deg)`;
+                }
+                if (titleEl) titleEl.textContent = item.label;
+                if (subEl) subEl.textContent = 'Lepas untuk buka';
+            } else {
+                if (hand) hand.style.opacity = '0';
+                if (wedge) wedge.style.opacity = '0';
+                if (titleEl) titleEl.textContent = 'Menu Jam';
+                if (subEl) subEl.textContent = 'Arahkan jari';
+            }
+        }
+
+        function openRadialMenu(startX, startY, fromHold) {
+            const overlay = document.getElementById('radial-menu-overlay');
+            if (!overlay) return;
+            radialState.isOpen = true;
+            radialState.isHolding = fromHold;
+            radialState.startX = startX;
+            radialState.startY = startY;
+            radialState.hasDragged = false;
+            updateRadialSelection(-1, 0);
+            overlay.classList.add('is-open');
+        }
+
+        function closeRadialMenu() {
+            const overlay = document.getElementById('radial-menu-overlay');
+            if (!overlay) return;
+            overlay.classList.remove('is-open');
+            radialState.isOpen = false;
+            radialState.isHolding = false;
+            radialState.hasDragged = false;
+            radialState.selectedIndex = -1;
+        }
+
+        function initRadialClockMenu() {
+            const triggerBtn = document.getElementById('radial-trigger-btn');
+            const overlay = document.getElementById('radial-menu-overlay');
+            if (!triggerBtn || !overlay) return;
+
+            initDraggableRadialTrigger();
+
+            triggerBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                openRadialMenu(e.clientX, e.clientY, true);
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!radialState.isOpen || !radialState.isHolding) return;
+                const dx = e.clientX - radialState.startX;
+                const dy = e.clientY - radialState.startY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist >= 22) {
+                    radialState.hasDragged = true;
+                    let angleDeg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+                    if (angleDeg < 0) angleDeg += 360;
+                    const sectorIndex = Math.floor(((angleDeg + 30) % 360) / 60);
+                    updateRadialSelection(sectorIndex, angleDeg);
+                } else {
+                    updateRadialSelection(-1, 0);
+                }
+            });
+
+            const handleRelease = () => {
+                if (!radialState.isOpen || !radialState.isHolding) return;
+                radialState.isHolding = false;
+
+                if (radialState.hasDragged && radialState.selectedIndex >= 0) {
+                    const target = RADIAL_ITEMS[radialState.selectedIndex];
+                    closeRadialMenu();
+                    if (target) switchTab(target.tab);
+                } else if (radialState.hasDragged) {
+                    closeRadialMenu();
+                } else {
+                    const subEl = document.getElementById('radial-center-sub');
+                    if (subEl) subEl.textContent = 'Pilih menu';
+                }
+            };
+
+            window.addEventListener('pointerup', handleRelease);
+            window.addEventListener('pointercancel', () => {
+                if (radialState.isOpen) closeRadialMenu();
+            });
+
+            document.querySelectorAll('.radial-item').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const tab = btn.dataset.tab;
+                    closeRadialMenu();
+                    if (tab) switchTab(tab);
+                });
+            });
+
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeRadialMenu();
+            });
+        }
+
+        function initDraggableRadialTrigger() {
+            const wrapper = document.getElementById('radial-trigger-wrapper');
+            const handle = document.getElementById('radial-drag-handle');
+            if (!wrapper || !handle) return;
+
+            const POS_KEY = 'fittrack_radial_pos_v1';
+            let isDragging = false;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            function applyPosition(left, top) {
+                const rect = wrapper.getBoundingClientRect();
+                const margin = 8;
+                const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+                const maxTop = Math.max(margin, window.innerHeight - rect.height - margin);
+                const clampedLeft = Math.min(Math.max(margin, left), maxLeft);
+                const clampedTop = Math.min(Math.max(margin, top), maxTop);
+
+                wrapper.style.left = `${clampedLeft}px`;
+                wrapper.style.top = `${clampedTop}px`;
+                wrapper.style.right = 'auto';
+                wrapper.style.bottom = 'auto';
+                wrapper.style.transform = 'none';
+                return { left: clampedLeft, top: clampedTop };
+            }
+
+            try {
+                const saved = localStorage.getItem(POS_KEY);
+                if (saved) {
+                    const pos = JSON.parse(saved);
+                    if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+                        applyPosition(pos.left, pos.top);
+                    }
+                }
+            } catch (err) {
+                console.error('Gagal memuat posisi tombol jam:', err);
+            }
+
+            handle.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const rect = wrapper.getBoundingClientRect();
+                isDragging = true;
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                wrapper.classList.add('is-dragging');
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                applyPosition(e.clientX - offsetX, e.clientY - offsetY);
+            });
+
+            const stopDragging = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                wrapper.classList.remove('is-dragging');
+                const rect = wrapper.getBoundingClientRect();
+                const finalPos = applyPosition(rect.left, rect.top);
+                try {
+                    localStorage.setItem(POS_KEY, JSON.stringify(finalPos));
+                } catch (err) {
+                    console.error('Gagal menyimpan posisi tombol jam:', err);
+                }
+            };
+
+            window.addEventListener('pointerup', stopDragging);
+            window.addEventListener('pointercancel', stopDragging);
+
+            window.addEventListener('resize', () => {
+                if (wrapper.style.left && wrapper.style.top) {
+                    applyPosition(parseFloat(wrapper.style.left), parseFloat(wrapper.style.top));
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            initRadialClockMenu();
+            const today = getTodayStr();
+
+            document.getElementById('gym-date').value = today;
+            document.getElementById('rest-date').value = today;
+            document.getElementById('sleep-date').value = today;
+            document.getElementById('water-date').value = today;
+
+            document.getElementById('gym-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const entry = {
+                    id: 'gym_' + Date.now(),
+                    date: document.getElementById('gym-date').value,
+                    split: document.getElementById('gym-split').value.trim(),
+                    exercise: document.getElementById('gym-exercise').value.trim(),
+                    weight: parseFloat(document.getElementById('gym-weight').value) || 0,
+                    sets: parseInt(document.getElementById('gym-sets').value, 10) || 1,
+                    reps: parseInt(document.getElementById('gym-reps').value, 10) || 1,
+                    notes: document.getElementById('gym-notes').value.trim()
+                };
+
+                if (!entry.split || !entry.exercise) return;
+                appData.gym.unshift(entry);
+                saveData();
+
+                document.getElementById('gym-split').value = '';
+                document.getElementById('gym-exercise').value = '';
+                document.getElementById('gym-weight').value = '';
+                document.getElementById('gym-sets').value = '';
+                document.getElementById('gym-reps').value = '';
+                document.getElementById('gym-notes').value = '';
+
+                renderGymList();
+                showToast('Progres gym berhasil disimpan!');
+            });
+
+            document.getElementById('rest-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const date = document.getElementById('rest-date').value;
+                const activity = document.getElementById('rest-activity').value.trim();
+                const notes = document.getElementById('rest-notes').value.trim();
+
+                if (!activity) return;
+
+                appData.restDays = appData.restDays.filter(r => r.date !== date);
+                appData.restDays.unshift({
+                    id: 'rest_' + Date.now(),
+                    date,
+                    activity,
+                    notes
+                });
+                saveData();
+
+                document.getElementById('rest-activity').value = '';
+                document.getElementById('rest-notes').value = '';
+
+                renderRestList();
+                showToast('Catatan Rest Day berhasil disimpan!');
+            });
+
+            document.getElementById('sleep-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const date = document.getElementById('sleep-date').value;
+                const start = document.getElementById('sleep-start').value;
+                const end = document.getElementById('sleep-end').value;
+                const quality = document.getElementById('sleep-quality').value;
+                const duration = calculateSleepDuration(start, end);
+
+                appData.sleep = appData.sleep.filter(s => s.date !== date);
+                appData.sleep.unshift({
+                    id: 'sleep_' + Date.now(),
+                    date,
+                    start,
+                    end,
+                    duration,
+                    quality
+                });
+                saveData();
+                renderSleepList();
+                showToast(`Catatan tidur ${duration} jam disimpan!`);
+            });
+
+            document.getElementById('water-manual-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                const input = document.getElementById('water-manual-input');
+                const val = parseInt(input.value, 10);
+                if (val > 0) {
+                    addWaterForSelectedDate(val);
+                    input.value = '';
+                }
+            });
+
+            updateSleepDurationPreview();
+            updateRealtimeClock();
+            setInterval(updateRealtimeClock, 1000);
+            switchTab('dashboard');
+        });
+    </script>
+</body>
+</html>

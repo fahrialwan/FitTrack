@@ -1,0 +1,284 @@
+/* ==================================================
+FitTrack - Gaya CSS (Tema Obsidian & Electric Lime)
+================================================== */
+
+html {
+scroll-behavior: smooth;
+color-scheme: dark;
+}
+
+body {
+font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+background-color: #09090b;
+color: #f4f4f5;
+}
+
+.realtime-clock {
+font-variant-numeric: tabular-nums;
+}
+
+.water-circle {
+transition: stroke-dashoffset 0.5s ease-out;
+}
+
+.tab-content {
+animation: fadeInTab 0.25s ease-out;
+}
+
+@keyframes fadeInTab {
+from {
+opacity: 0;
+transform: translateY(6px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+
+/* Custom Scrollbar Tema Obsidian & Electric Lime */
+.custom-scroll::-webkit-scrollbar {
+width: 6px;
+height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+background: rgba(24, 24, 27, 0.7);
+border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+background: rgba(63, 63, 70, 0.85);
+border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+background: rgba(163, 230, 53, 0.55);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+filter: invert(0.85);
+cursor: pointer;
+}
+
+/* ==================== ANIMASI KARAKTER MINUM AIR ==================== */
+#water-character-box .face-group,
+#water-character-box .fx-group {
+display: none;
+}
+
+#water-character-box.state-thirsty .face-thirsty,
+#water-character-box.state-thirsty .fx-thirsty {
+display: block;
+}
+
+#water-character-box.state-moderate .face-moderate {
+display: block;
+}
+
+#water-character-box.state-almost .face-almost {
+display: block;
+}
+
+#water-character-box.state-relieved .face-relieved,
+#water-character-box.state-relieved .fx-relieved {
+display: block;
+}
+
+#water-character-box.is-drinking .face-group,
+#water-character-box.is-drinking .fx-thirsty {
+display: none !important;
+}
+
+#water-character-box.is-drinking .face-drinking,
+#water-character-box.is-drinking .fx-drinking {
+display: block !important;
+}
+
+@keyframes sweatDrop {
+0% { transform: translateY(0); opacity: 0; }
+25% { opacity: 1; }
+85% { opacity: 0.9; }
+100% { transform: translateY(16px); opacity: 0; }
+}
+
+.anim-sweat { animation: sweatDrop 1.7s ease-in infinite; }
+
+@keyframes heatWave {
+0%, 100% { transform: translateY(0); opacity: 0.45; }
+50% { transform: translateY(-4px); opacity: 0.95; }
+}
+
+.anim-heat { animation: heatWave 1.8s ease-in-out infinite; }
+
+#water-character-box .arm-bottle {
+transform-origin: 122px 104px;
+transition: transform 0.35s ease;
+}
+
+@keyframes drinkBottleTilt {
+0% { transform: rotate(0deg) translate(0, 0); }
+25% { transform: rotate(-42deg) translate(-10px, -18px); }
+70% { transform: rotate(-48deg) translate(-12px, -20px); }
+100% { transform: rotate(0deg) translate(0, 0); }
+}
+
+#water-character-box.is-drinking .arm-bottle { animation: drinkBottleTilt 1.25s ease-in-out; }
+
+@keyframes headDrinkTilt {
+0%, 100% { transform: rotate(0deg); }
+30%, 70% { transform: rotate(-7deg); }
+}
+
+#water-character-box .head-group { transform-origin: 85px 92px; }
+#water-character-box.is-drinking .head-group { animation: headDrinkTilt 1.25s ease-in-out; }
+
+@keyframes gulpDrop {
+0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+35% { opacity: 1; }
+100% { transform: translate(-8px, 8px) scale(1.1); opacity: 0; }
+}
+
+.anim-gulp { animation: gulpDrop 0.6s ease-in-out infinite; }
+
+@keyframes floatRelax {
+0%, 100% { transform: translateY(0px); }
+50% { transform: translateY(-3px); }
+}
+
+#water-character-box.state-relieved .character-body { animation: floatRelax 2.4s ease-in-out infinite; }
+
+@keyframes sparkleTwinkle {
+0%, 100% { transform: scale(0.75); opacity: 0.4; }
+50% { transform: scale(1.15); opacity: 1; }
+}
+
+.anim-sparkle {
+transform-box: fill-box;
+transform-origin: center;
+animation: sparkleTwinkle 1.6s ease-in-out infinite;
+}
+
+/* ==================== ANIMASI REST DAY ==================== */
+#rest-character-box .rest-scene { display: none; }
+#rest-character-box.scene-walk .rest-scene-walk,
+#rest-character-box.scene-stretch .rest-scene-stretch,
+#rest-character-box.scene-cycle .rest-scene-cycle { display: block; }
+
+@keyframes roadLoop { from { transform: translateX(0); } to { transform: translateX(-48px); } }
+@keyframes sceneryLoop { from { transform: translateX(0); } to { transform: translateX(-120px); } }
+@keyframes cloudLoop { from { transform: translateX(0); } to { transform: translateX(-240px); } }
+@keyframes windStreak {
+0% { transform: translateX(30px); opacity: 0; }
+25% { opacity: 0.75; }
+85% { opacity: 0.75; }
+100% { transform: translateX(-70px); opacity: 0; }
+}
+@keyframes spinWheel { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes walkBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2.5px); } }
+@keyframes swingLegFront { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(-20deg); } }
+@keyframes swingLegBack { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(20deg); } }
+@keyframes swingArmFront { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes swingArmBack { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(-18deg); } }
+@keyframes stretchTorso { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-10deg); } 70% { transform: rotate(10deg); } }
+@keyframes stretchArmLeft { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-18deg); } }
+@keyframes stretchArmRight { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(18deg); } }
+@keyframes calmFloatUp {
+0% { transform: translateY(10px) scale(0.8); opacity: 0; }
+30% { opacity: 0.85; }
+100% { transform: translateY(-26px) scale(1.1); opacity: 0; }
+}
+@keyframes bikeBounce { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-1.5px); } }
+
+.walker-body { animation: walkBob 0.65s ease-in-out infinite; }
+.walker-leg-front { transform-origin: 118px 80px; animation: swingLegFront 1.3s ease-in-out infinite; }
+.walker-leg-back { transform-origin: 118px 80px; animation: swingLegBack 1.3s ease-in-out infinite; }
+.walker-arm-front { transform-origin: 118px 57px; animation: swingArmFront 1.3s ease-in-out infinite; }
+.walker-arm-back { transform-origin: 118px 57px; animation: swingArmBack 1.3s ease-in-out infinite; }
+.anim-road-walk { animation: roadLoop 1.2s linear infinite; }
+.anim-scenery-walk { animation: sceneryLoop 4.5s linear infinite; }
+.anim-cloud-loop { animation: cloudLoop 14s linear infinite; }
+
+.stretch-upper { transform-origin: 120px 88px; animation: stretchTorso 4.2s ease-in-out infinite; }
+.stretch-arm-l { transform-origin: 112px 62px; animation: stretchArmLeft 4.2s ease-in-out infinite; }
+.stretch-arm-r { transform-origin: 128px 62px; animation: stretchArmRight 4.2s ease-in-out infinite; }
+.anim-calm-dot { animation: calmFloatUp 3s ease-out infinite; }
+
+.anim-road-cycle { animation: roadLoop 0.45s linear infinite; }
+.anim-scenery-cycle { animation: sceneryLoop 1.8s linear infinite; }
+.anim-wheel { transform-box: fill-box; transform-origin: center; animation: spinWheel 0.7s linear infinite; }
+.anim-crank { transform-origin: 118px 86px; animation: spinWheel 0.9s linear infinite; }
+.anim-bike-body { animation: bikeBounce 0.45s ease-in-out infinite; }
+.anim-wind { animation: windStreak 1.1s linear infinite; }
+
+/* ==================== ANIMASI TIDUR ==================== */
+@keyframes sleepBreath { 0%, 100% { transform: scaleY(1) translateY(0px); } 50% { transform: scaleY(1.06) translateY(-2px); } }
+@keyframes zzzFloat {
+0% { transform: translate(0, 8px) scale(0.75); opacity: 0; }
+30% { opacity: 0.95; }
+100% { transform: translate(12px, -22px) scale(1.15); opacity: 0; }
+}
+@keyframes starTwinkle { 0%, 100% { opacity: 0.3; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.2); } }
+
+.sleep-blanket { transform-origin: 135px 84px; animation: sleepBreath 3.2s ease-in-out infinite; }
+.anim-zzz { animation: zzzFloat 2.8s ease-out infinite; }
+.anim-star { transform-box: fill-box; transform-origin: center; animation: starTwinkle 2.2s ease-in-out infinite; }
+
+/* ==================== RADIAL CLOCK MENU (OBSIDIAN & ELECTRIC LIME) ==================== */
+#radial-trigger-btn,
+#radial-drag-handle {
+touch-action: none;
+user-select: none;
+-webkit-user-select: none;
+}
+
+#radial-trigger-wrapper.is-dragging {
+opacity: 0.92;
+filter: drop-shadow(0 12px 24px rgba(163, 230, 53, 0.35));
+}
+
+#radial-menu-overlay {
+touch-action: none;
+user-select: none;
+-webkit-user-select: none;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.18s ease-out;
+}
+
+#radial-menu-overlay.is-open {
+opacity: 1;
+pointer-events: auto;
+}
+
+#radial-wheel-container {
+transform: scale(0.75);
+transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#radial-menu-overlay.is-open #radial-wheel-container {
+transform: scale(1);
+}
+
+.radial-item {
+transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.radial-item.is-selected {
+transform: translate(-50%, -50%) scale(1.16) !important;
+border-color: rgba(163, 230, 53, 0.9);
+background-color: rgba(163, 230, 53, 0.2);
+box-shadow: 0 0 22px rgba(163, 230, 53, 0.38);
+color: #ffffff;
+}
+
+#radial-clock-hand {
+transform-origin: 160px 160px;
+transition: opacity 0.15s ease;
+}
+
+#radial-active-wedge {
+transform-origin: 160px 160px;
+transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+}
